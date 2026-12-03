@@ -69,7 +69,8 @@ grub-install --target=x86_64-efi --efi-directory="$MNT/boot/efi" \
   --removable --no-nvram --no-uefi-secure-boot --recheck >/dev/null
 
 # grub.cfg tĩnh: không cần grub-mkconfig / os-prober, luôn đúng UUID
-KARGS="root=UUID=$ROOT_UUID rw quiet loglevel=3 console=tty0 console=ttyS0,115200n8"
+# console=tty0 đặt SAU CÙNG để log của systemd hiện trên màn hình; serial vẫn nhận kernel log + getty
+KARGS="root=UUID=$ROOT_UUID rw loglevel=4 console=ttyS0,115200n8 console=tty0 systemd.show_status=true"
 cat > "$MNT/boot/grub/grub.cfg" <<GRUBCFG
 set timeout=3
 set default=0

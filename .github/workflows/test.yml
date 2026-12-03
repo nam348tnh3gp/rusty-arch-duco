@@ -91,9 +91,9 @@ jobs:
               -m 2048 \
               -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
               -drive if=pflash,format=raw,file="$OVMF_VARS" \
-              -vnc :1 \
+              -vga std -vnc :1 \
               -netdev user,id=net0 -device e1000,netdev=net0 \
-              -cpu qemu64 \
+              -cpu max -smp 2 \
               -machine accel=tcg \
               -serial file:qemu.log &
           else
@@ -101,9 +101,9 @@ jobs:
             qemu-system-x86_64 \
               -drive file=disk.img,format=raw \
               -m 2048 \
-              -vnc :1 \
+              -vga std -vnc :1 \
               -netdev user,id=net0 -device e1000,netdev=net0 \
-              -cpu qemu64 \
+              -cpu max -smp 2 \
               -machine accel=tcg \
               -serial file:qemu.log &
           fi
@@ -128,7 +128,7 @@ jobs:
         run: |
           echo "=========================================="
           echo "  🖥️  VNC Server is running!"
-          echo "  📡 Public URL: $(cat tunnel_url.txt)/vnc.html"
+          echo "  📡 Public URL: $(cat tunnel_url.txt)/vnc.html?autoconnect=true&resize=scale"
           echo "  ⏱️  This URL will be active for ~15 minutes."
           echo "=========================================="
           echo ""
