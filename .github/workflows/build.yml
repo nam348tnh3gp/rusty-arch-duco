@@ -51,7 +51,7 @@ jobs:
             grub-pc-bin grub-efi-amd64-bin grub2-common
 
       - name: Make disk image
-        run: sudo scripts/make-image.sh rootfs.tar arch-duco-${{ matrix.variant }}.img ${{ matrix.size }}
+        run: sudo bash scripts/make-image.sh rootfs.tar arch-duco-${{ matrix.variant }}.img ${{ matrix.size }}
 
       - name: Smoke test (boot BIOS + UEFI bằng QEMU)
         if: matrix.variant == 'cli'

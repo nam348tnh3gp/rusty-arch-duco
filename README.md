@@ -25,7 +25,7 @@ Rootfs giờ là một `Dockerfile`, không còn heredoc lồng heredoc trong YA
 # 1. rootfs (cli | gui) -> rootfs.tar
 docker buildx build -f rootfs/Dockerfile --build-arg VARIANT=cli --output type=tar,dest=rootfs.tar .
 # 2. ảnh đĩa (cần root + gdisk dosfstools grub-pc-bin grub-efi-amd64-bin)
-sudo scripts/make-image.sh rootfs.tar arch-duco.img 4G
+sudo bash scripts/make-image.sh rootfs.tar arch-duco.img 4G
 ```
 
 `rootfs.tar` dùng được luôn cho WSL: `wsl --import ArchDuco C:\wsl\duco rootfs.tar`.
