@@ -1,5 +1,6 @@
 base
 linux
+mkinitcpio
 linux-firmware
 networkmanager
 openssh

@@ -24,7 +24,7 @@ RUN mkdir -p /etc/pacman.d/hooks \
  && ln -s /dev/null /etc/pacman.d/hooks/60-mkinitcpio-remove.hook \
  && sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 8/' /etc/pacman.conf
 COPY rootfs/packages/base.txt /tmp/pkgs.txt
-RUN pacman -Syu --noconfirm --needed - < /tmp/pkgs.txt \
+RUN pacman -Syu --noconfirm --needed $(grep -v '^#' /tmp/pkgs.txt) \
  && rm -rf /var/cache/pacman/pkg/* /tmp/pkgs.txt
 
 ############ 3. Biến thể ############
@@ -32,7 +32,7 @@ FROM base AS cli-pkgs
 
 FROM base AS gui-pkgs
 COPY rootfs/packages/gui.txt /tmp/pkgs.txt
-RUN pacman -S --noconfirm --needed - < /tmp/pkgs.txt \
+RUN pacman -S --noconfirm --needed $(grep -v '^#' /tmp/pkgs.txt) \
  && rm -rf /var/cache/pacman/pkg/* /tmp/pkgs.txt
 
 ############ 4. Cấu hình cuối ############
