@@ -66,7 +66,7 @@ grub-install --target=i386-pc --boot-directory="$MNT/boot" \
   --modules="part_gpt part_msdos ext2" --recheck --no-floppy "$LOOP" >/dev/null
 grub-install --target=x86_64-efi --efi-directory="$MNT/boot/efi" \
   --boot-directory="$MNT/boot" --modules="part_gpt part_msdos ext2 fat" \
-  --removable --no-nvram --recheck >/dev/null
+  --removable --no-nvram --no-uefi-secure-boot --recheck >/dev/null
 
 # grub.cfg tĩnh: không cần grub-mkconfig / os-prober, luôn đúng UUID
 KARGS="root=UUID=$ROOT_UUID rw quiet loglevel=3 console=tty0 console=ttyS0,115200n8"
@@ -87,6 +87,14 @@ menuentry "Arch Linux (text mode)" {
   initrd /boot/initramfs-linux.img
 }
 GRUBCFG
+
+# Phòng hờ: nếu máy host dùng ảnh GRUB đã ký (Ubuntu), nó đọc config này trên ESP
+mkdir -p "$MNT/boot/efi/EFI/BOOT"
+cat > "$MNT/boot/efi/EFI/BOOT/grub.cfg" <<EFICFG
+search --no-floppy --fs-uuid --set=root $ROOT_UUID
+set prefix=(\$root)/boot/grub
+configfile (\$root)/boot/grub/grub.cfg
+EFICFG
 
 # File người dùng sửa được từ Windows sau khi ghi đĩa
 install -m 0644 "$CONFIG_SRC" "$MNT/boot/efi/duco-config.yml"

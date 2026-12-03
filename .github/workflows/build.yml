@@ -53,32 +53,58 @@ jobs:
       - name: Make disk image
         run: sudo bash scripts/make-image.sh rootfs.tar arch-duco-${{ matrix.variant }}.img ${{ matrix.size }}
 
+      - name: Fix image ownership
+        run: sudo chown "$USER" arch-duco-${{ matrix.variant }}.img
+
       - name: Smoke test (boot BIOS + UEFI bằng QEMU)
         if: matrix.variant == 'cli'
+        timeout-minutes: 20
         run: |
           sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
-          boot_test() {  # $1=tên, $2...=tham số qemu thêm
+          ls /usr/share/OVMF/ /usr/share/ovmf/ 2>/dev/null || true
+          OVMF_CODE=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -n1)
+          OVMF_VARS=$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/dev/null | head -n1)
+
+          boot_test() {  # $1=tên  $2...=tham số qemu thêm; chờ tối đa 8 phút
             local name=$1; shift
-            rm -f "serial-$name.log"
+            rm -f "serial-$name.log" "qemu-$name.log"
             qemu-system-x86_64 -m 2048 -smp 2 -machine accel=tcg -cpu max \
               -drive file=arch-duco-cli.img,format=raw,snapshot=on \
-              -display none -serial "file:serial-$name.log" "$@" &
-            local pid=$!
-            for _ in $(seq 90); do
-              grep -q 'login:' "serial-$name.log" 2>/dev/null && { kill $pid; echo "✅ $name boot OK"; return 0; }
+              -display none -serial "file:serial-$name.log" "$@" >"qemu-$name.log" 2>&1 &
+            local pid=$! i
+            for i in $(seq 120); do
+              if grep -q 'login:' "serial-$name.log" 2>/dev/null; then
+                kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
+                echo "✅ $name boot OK sau ~$((i*4))s"; return 0
+              fi
+              if ! kill -0 "$pid" 2>/dev/null; then
+                echo "❌ $name: QEMU thoát sớm"; cat "qemu-$name.log"; tail -40 "serial-$name.log" 2>/dev/null || true
+                return 1
+              fi
+              [ $((i % 8)) -eq 0 ] && echo "… $name đang boot (${i}0/4 s)"
               sleep 4
             done
-            kill $pid || true
-            echo "❌ $name không boot tới login"; tail -40 "serial-$name.log" || true
+            kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
+            echo "❌ $name không boot tới login sau 8 phút"; cat "qemu-$name.log"; tail -60 "serial-$name.log" || true
             return 1
           }
+
           boot_test bios
-          boot_test uefi -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd
+          if [ -n "$OVMF_CODE" ] && [ -n "$OVMF_VARS" ]; then
+            cp "$OVMF_VARS" ovmf_vars.fd
+            boot_test uefi \
+              -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+              -drive if=pflash,format=raw,file=ovmf_vars.fd
+          else
+            echo "⚠️ Không thấy OVMF trên runner, bỏ qua test UEFI"
+          fi
 
       - name: Compress
         run: |
-          xz -T0 -6 -f arch-duco-${{ matrix.variant }}.img
-          sha256sum arch-duco-${{ matrix.variant }}.img.xz > arch-duco-${{ matrix.variant }}.img.xz.sha256
+          f=arch-duco-${{ matrix.variant }}
+          xz -T0 -6 -c "$f.img" > "$f.img.xz"
+          rm -f "$f.img"
+          sha256sum "$f.img.xz" > "$f.img.xz.sha256"
           ls -lh arch-duco-*
 
       - uses: actions/upload-artifact@v4
