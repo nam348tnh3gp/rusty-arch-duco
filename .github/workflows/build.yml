@@ -99,6 +99,21 @@ jobs:
             echo "⚠️ Không thấy OVMF trên runner, bỏ qua test UEFI"
           fi
 
+      - name: Login check qua serial (chẩn đoán)
+        if: matrix.variant == 'cli'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          rm -f /tmp/ser.sock
+          qemu-system-x86_64 -m 2048 -smp 2 -machine accel=tcg -cpu max \
+            -drive file=arch-duco-cli.img,format=raw,snapshot=on \
+            -display none -chardev socket,id=ser,path=/tmp/ser.sock,server=on,wait=off \
+            -serial chardev:ser &
+          QPID=$!
+          python3 scripts/serial-login-check.py /tmp/ser.sock root duco || RC=$?
+          kill "$QPID" 2>/dev/null || true
+          exit "${RC:-0}"
+
       - name: Compress
         run: |
           f=arch-duco-${{ matrix.variant }}
