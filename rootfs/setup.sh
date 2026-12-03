@@ -24,10 +24,23 @@ units=(NetworkManager NetworkManager-wait-online systemd-timesyncd duco-firstboo
 if [ "$VARIANT" = gui ]; then units+=(lightdm); fi
 systemctl enable "${units[@]}"
 
-# initramfs "generic" (không autodetect) để boot được trên mọi máy
-sed -i "s/^PRESETS=.*/PRESETS=('default')/" /etc/mkinitcpio.d/linux.preset
+# Kernel + initramfs "generic" (không autodetect) để boot được trên mọi máy.
+# Hook mkinitcpio đã bị tắt lúc cài gói, nên tự copy kernel và dựng initramfs ở đây.
 rm -f /etc/pacman.d/hooks/90-mkinitcpio-install.hook /etc/pacman.d/hooks/60-mkinitcpio-remove.hook
+kver=
+for d in /usr/lib/modules/*/; do
+  [ "$(cat "${d}pkgbase" 2>/dev/null)" = linux ] && kver=$(basename "$d")
+done
+[ -n "$kver" ] || { echo "không tìm thấy kernel 'linux' trong /usr/lib/modules" >&2; exit 1; }
+install -Dm644 "/usr/lib/modules/$kver/vmlinuz" /boot/vmlinuz-linux
+mkdir -p /etc/mkinitcpio.d
+cat > /etc/mkinitcpio.d/linux.preset <<'PRESET'
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default')
+default_image="/boot/initramfs-linux.img"
+PRESET
 mkinitcpio -p linux
+test -s /boot/vmlinuz-linux && test -s /boot/initramfs-linux.img
 
 # mỗi máy tự tạo machine-id và keyring riêng ở lần boot đầu
 : > /etc/machine-id
