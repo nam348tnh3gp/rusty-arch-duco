@@ -1,0 +1,13 @@
+[Unit]
+Description=Duco first boot setup (expand root, pacman keyring, optional SSH)
+ConditionPathExists=!/var/lib/duco/firstboot.done
+After=local-fs.target boot-efi.mount
+Before=duco-miner.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/duco-firstboot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

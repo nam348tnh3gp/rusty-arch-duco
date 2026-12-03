@@ -1,0 +1,9 @@
+.git
+miner/target
+docs
+static
+js
+app.py
+*.img
+*.xz
+rootfs.tar

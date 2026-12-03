@@ -1,200 +1,48 @@
 # 🐧 Rusty Arch Duco
 
-**Automated Arch Linux image builder with integrated Duino-Coin miner using GitHub Actions**
+Image Arch Linux (UEFI + BIOS) có sẵn miner Duino-Coin viết bằng Rust, build tự động bằng GitHub Actions.
 
----
+## Tải về
+**Releases** → chọn `arch-duco-cli.img.xz` (terminal, ~4 GB sau giải nén) hoặc `arch-duco-gui.img.xz` (Xfce, ~8 GB).
+Ghi ra USB/ổ đĩa bằng balenaEtcher / Rufus / `dd`. Phân vùng gốc **tự mở rộng** ra hết đĩa ở lần boot đầu.
 
-## 🚀 Introduction
+## Dùng
+| | |
+|---|---|
+| Tài khoản | `root / duco`, `miner / miner` — **đổi bằng `passwd`** |
+| Miner | chạy nền bằng systemd: `journalctl -fu duco-miner` |
+| Cấu hình | sửa `duco-config.yml` trong phân vùng EFI (mở được từ Windows), hoặc `/etc/duco-miner/config.yml`, rồi `sudo systemctl restart duco-miner` |
+| SSH | mặc định **tắt**. Tạo file rỗng tên `ssh` trong phân vùng EFI để bật |
+| GUI đen màn hình | GRUB → "Arch Linux (text mode)" |
 
-**Rusty Arch Duco** is a project that builds a custom image based on Arch Linux, automatically generated via CI/CD and preloaded with a miner for Duino-Coin.
+> ⚠️ `miner/config.yml` trong repo là cấu hình **mặc định đóng vào image**. Hãy đặt `username` / `mining_key` của bạn
+> (hoặc ghi rõ cho người tải) trước khi phát hành, vì ai không sửa sẽ đào về tài khoản này.
 
-👉 Key advantages:
-
-* No manual build required
-* No need to install the miner
-* Just download → boot → run
-
----
-
-## ⚙️ How It Works
-
-The pipeline uses GitHub Actions to:
-
-1. 🧱 Create a disk image (4GB)
-2. 💽 Partition it (EFI + root)
-3. 🐧 Bootstrap Arch Linux using Docker
-4. 📦 Install:
-
-   * Base system
-   * Kernel + firmware
-   * Rust toolchain
-5. 🦀 Compile the miner from source (`cargo build --release`)
-6. ⚡ Set up auto-run using `tmux`
-7. 🧼 Clean up and compress the image (`.xz`)
-8. 📤 Upload as an artifact
-
----
-
-## ✨ Features
-
-* 🐧 Minimal Arch Linux system
-* 🦀 Prebuilt Rust-based DUCO miner
-* ⚡ Auto-start miner on login (via `tmux`)
-* 🔌 NetworkManager enabled
-* 🔐 Default users:
-
-  * `root / duco`
-  * `miner / miner`
-* 💾 Compressed `.xz` image (smaller size)
-
----
-
-## 📦 Output
-
-After the workflow completes, you will get:
-
-* `arch-duco.img.xz` – disk image
-* `arch-duco.img.xz.sha256` – checksum
-
-Download from:
-👉 **Actions → Artifacts**
-
----
-
-## 🛠️ Usage
-
-### 1. Download image
-
-Extract:
+## Build rootfs (mới, đơn giản)
+Rootfs giờ là một `Dockerfile`, không còn heredoc lồng heredoc trong YAML:
 
 ```bash
-xz -d arch-duco.img.xz
+# 1. rootfs (cli | gui) -> rootfs.tar
+docker buildx build -f rootfs/Dockerfile --build-arg VARIANT=cli --output type=tar,dest=rootfs.tar .
+# 2. ảnh đĩa (cần root + gdisk dosfstools grub-pc-bin grub-efi-amd64-bin)
+sudo scripts/make-image.sh rootfs.tar arch-duco.img 4G
 ```
 
----
-
-### 2. Flash to USB / VPS
-
-```bash
-sudo dd if=arch-duco.img of=/dev/sdX bs=4M status=progress
-```
-
----
-
-### 3. Boot
-
-* Boot from USB or disk
-* Login with:
-
-  * `root / duco`
-  * or `miner / miner`
-
----
-
-## ⛏️ Miner
-
-The miner is:
-
-* Built from source at:
-
-  ```
-  /root/rust-miner
-  ```
-
-* Binary location:
-
-  ```
-  /root/rust-miner/target/release/duco_rust_miner
-  ```
-
----
-
-## 🧠 Auto Mining
-
-On login, the system will:
-
-* Automatically start `tmux`
-* Create a session named `mining`
-* Run the miner
-
-```bash
-tmux attach -t mining
-```
-
----
-
-## ⚙️ Customization
-
-You can modify:
-
-### 🔹 Miner source
+`rootfs.tar` dùng được luôn cho WSL: `wsl --import ArchDuco C:\wsl\duco rootfs.tar`.
 
 ```
-miner/*
+rootfs/Dockerfile        build miner (Rust) + Arch rootfs, có layer cache
+rootfs/packages/*.txt    danh sách gói (sửa ở đây để thêm/bớt gói)
+rootfs/overlay*/         file được chép nguyên vào image (service, motd, lightdm...)
+rootfs/setup.sh          user, locale, enable service, initramfs
+scripts/make-image.sh    phân vùng + giải nén + GRUB -> .img
+.github/workflows/       build.yml (matrix cli/gui + smoke test QEMU + release), test.yml
+miner/                   miner Rust (thread thường, không tokio)
 ```
 
----
+## Miner
+`username`, `mining_key`, `difficulty`, `rig_identifier`, `thread_count` (`0` = tất cả nhân CPU).
+Thứ tự tìm config: tham số dòng lệnh → `$DUCO_CONFIG` → `/boot/efi/duco-config.yml` → `/etc/duco-miner/config.yml` → `./config.yml`.
+`DUCO_VERBOSE=1` để in từng share.
 
-### 🔹 Workflow
-
-File:
-
-```
-.github/workflows/build.yml
-```
-
-You can adjust:
-
-* Image size
-* Installed packages
-* Kernel
-* Bootloader
-* Miner configuration
-
----
-
-## 📈 Advantages
-
-* 🔄 Reproducible builds (CI)
-* 🚀 No manual setup required
-* 🧪 Easy to test multiple miner versions
-* 🧱 Full system control
-
----
-
-## 🧪 TODO
-
-* [ ] Auto-config miner (username)
-* [ ] Replace `tmux` with systemd service
-* [ ] Headless auto-login
-* [ ] ARM build (Raspberry Pi)
-* [ ] OTA updates
-
----
-
-## 🔐 Security
-
-After boot:
-
-```bash
-passwd
-passwd miner
-```
-
----
-
-## 📄 License
-
-MIT License
-
----
-
-## 👤 Author
-
-* GitHub: https://github.com/nam348tnh3gp
-
----
-
-## ⭐ Support
-
-If you find this project useful, please consider giving it a ⭐!
+MIT License · https://github.com/nam348tnh3gp

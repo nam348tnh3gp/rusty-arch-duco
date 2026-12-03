@@ -1,0 +1,105 @@
+name: Build image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', 'static/**', 'js/**', 'app.py', '*.md']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Đăng lên GitHub Releases'
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: cli
+            size: 4G
+          - variant: gui
+            size: 8G
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Rootfs dựng bằng Dockerfile; layer (pacman, cargo deps) được cache giữa các lần chạy
+      - name: Build rootfs (${{ matrix.variant }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: rootfs/Dockerfile
+          build-args: VARIANT=${{ matrix.variant }}
+          outputs: type=tar,dest=${{ github.workspace }}/rootfs.tar
+          cache-from: type=gha,scope=${{ matrix.variant }}
+          cache-to: type=gha,scope=${{ matrix.variant }},mode=max
+
+      - name: Install image tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gdisk dosfstools e2fsprogs \
+            grub-pc-bin grub-efi-amd64-bin grub2-common
+
+      - name: Make disk image
+        run: sudo scripts/make-image.sh rootfs.tar arch-duco-${{ matrix.variant }}.img ${{ matrix.size }}
+
+      - name: Smoke test (boot BIOS + UEFI bằng QEMU)
+        if: matrix.variant == 'cli'
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+          boot_test() {  # $1=tên, $2...=tham số qemu thêm
+            local name=$1; shift
+            rm -f "serial-$name.log"
+            qemu-system-x86_64 -m 2048 -smp 2 -machine accel=tcg -cpu max \
+              -drive file=arch-duco-cli.img,format=raw,snapshot=on \
+              -display none -serial "file:serial-$name.log" "$@" &
+            local pid=$!
+            for _ in $(seq 90); do
+              grep -q 'login:' "serial-$name.log" 2>/dev/null && { kill $pid; echo "✅ $name boot OK"; return 0; }
+              sleep 4
+            done
+            kill $pid || true
+            echo "❌ $name không boot tới login"; tail -40 "serial-$name.log" || true
+            return 1
+          }
+          boot_test bios
+          boot_test uefi -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd
+
+      - name: Compress
+        run: |
+          xz -T0 -6 -f arch-duco-${{ matrix.variant }}.img
+          sha256sum arch-duco-${{ matrix.variant }}.img.xz > arch-duco-${{ matrix.variant }}.img.xz.sha256
+          ls -lh arch-duco-*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-duco-${{ matrix.variant }}
+          path: arch-duco-${{ matrix.variant }}.img.xz*
+          compression-level: 0   # đã nén xz, không nén lại
+          retention-days: 30
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
+          files: dist/*

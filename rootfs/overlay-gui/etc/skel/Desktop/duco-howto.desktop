@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=How to / Troubleshooting
+Exec=zenity --text-info --title="Arch Duco" --filename=/usr/share/duco/howto.txt --width=800 --height=600
+Icon=help-browser
+Terminal=false
+Categories=Utility;

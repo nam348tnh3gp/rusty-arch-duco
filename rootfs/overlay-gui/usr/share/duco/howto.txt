@@ -1,0 +1,16 @@
+ARCH DUCO - HƯỚNG DẪN NHANH
+===========================
+
+* Miner tự chạy nền khi máy khởi động. Xem log: icon "DuinoCoin Miner (log)".
+* Đổi tài khoản DUCO: sửa duco-config.yml trong phân vùng EFI (đọc được từ
+  Windows) hoặc /etc/duco-miner/config.yml, rồi: sudo systemctl restart duco-miner
+* Phân vùng gốc tự mở rộng ra hết đĩa ở lần boot đầu tiên.
+* Đổi mật khẩu mặc định: passwd  (miner/miner, root/duco)
+
+MÀN HÌNH ĐEN / GUI KHÔNG LÊN
+----------------------------
+1. Ở menu GRUB chọn "Arch Linux (text mode)".
+2. Xác định GPU:   lspci | grep -E "VGA|3D"
+3. Cài driver:     sudo pacman -S xf86-video-intel | xf86-video-amdgpu |
+                   xf86-video-ati | nvidia | xf86-video-nouveau
+4. sudo systemctl restart lightdm

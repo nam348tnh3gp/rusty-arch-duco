@@ -1,0 +1,17 @@
+xorg-server
+xorg-xinit
+xf86-input-libinput
+xf86-video-vesa
+xf86-video-fbdev
+mesa
+xfce4
+thunar
+xfce4-terminal
+mousepad
+xfce4-power-manager
+lightdm
+lightdm-gtk-greeter
+ttf-dejavu
+ttf-freefont
+zenity
+gparted

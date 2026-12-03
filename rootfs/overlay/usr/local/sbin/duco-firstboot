@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Chạy 1 lần ở lần boot đầu tiên.
+set -u
+mkdir -p /var/lib/duco
+
+# 1) Mở rộng phân vùng gốc ra hết đĩa (lỗi thì bỏ qua, máy vẫn chạy bình thường)
+expand_root() {
+  local src disk part
+  src=$(findmnt -no SOURCE /) || return 1
+  [ -b "$src" ] || return 1
+  disk="/dev/$(lsblk -no PKNAME "$src" | head -n1)"
+  part=$(cat "/sys/class/block/$(basename "$src")/partition") || return 1
+  [ -b "$disk" ] || return 1
+  sgdisk -e "$disk" || return 1                          # dời GPT backup về cuối đĩa
+  echo ", +" | sfdisk --no-reread --force -N "$part" "$disk" || return 1
+  partx -u --nr "$part" "$disk" || partprobe "$disk" || true
+  resize2fs "$src"
+}
+expand_root || echo "duco-firstboot: không mở rộng được phân vùng gốc (bỏ qua)"
+
+# 2) keyring pacman riêng cho từng máy
+if [ ! -d /etc/pacman.d/gnupg ]; then
+  pacman-key --init && pacman-key --populate archlinux
+fi
+
+# 3) SSH chỉ bật khi người dùng tạo file rỗng tên "ssh" trên phân vùng EFI
+if [ -e /boot/efi/ssh ]; then
+  systemctl enable --now sshd.service
+fi
+
+touch /var/lib/duco/firstboot.done

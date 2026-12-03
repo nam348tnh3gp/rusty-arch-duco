@@ -1,0 +1,5 @@
+miner/target
+*.img
+*.img.xz
+rootfs.tar
+__pycache__

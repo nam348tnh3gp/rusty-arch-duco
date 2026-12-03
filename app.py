@@ -22,8 +22,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
     <meta name="keywords" content="Arch Linux, Duino-Coin, DUCO, mining, Rust, cryptocurrency, GUI, Xfce">
     <title>Rusty Arch Duco | Arch Linux + DUCO Miner</title>
     <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
-</head>
+    </head>
 <body>
     <nav class="navbar">
         <div class="container">
@@ -32,8 +31,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
             </div>
             <div class="nav-links">
                 <a href="/">Home</a>
-                <a href="/docs/install.html">Install</a>
-                <a href="/blog/">Blog</a>
+                <a href="/docs/install-gui.html">Install</a>
                 <a href="https://duco-faucet-wgha.onrender.com" target="_blank">Faucet</a>
                 <a href="https://github.com/nam348tnh3gp/rusty-arch-duco" target="_blank">GitHub</a>
             </div>
@@ -99,18 +97,18 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                 <div class="version-badge">💻 Terminal Only</div>
                 <h3>Rusty Arch Duco - Terminal Edition</h3>
                 <div class="download-info">
-                    <p class="version">Latest build: <span id="build-date-terminal">Build #23796788057 (March 2026)</span></p>
+                    <p class="version">Latest build: <span id="build-date-terminal">latest release</span></p>
                     <p class="size">Download size: <strong>~1.6 GB</strong> (.xz compressed)</p>
                     <p class="description">Lightweight, terminal-only version. Perfect for servers, VPS, or minimal setups.</p>
                     <ul class="feature-list">
                         <li>✅ No GUI - pure terminal</li>
-                        <li>✅ Tmux auto-start with miner</li>
-                        <li>✅ SSH enabled by default</li>
+                        <li>✅ Miner runs as a systemd service (auto-start)</li>
+                        <li>✅ SSH: create an empty <code>ssh</code> file on the EFI partition to enable</li>
                         <li>✅ Minimal resource usage</li>
                     </ul>
                 </div>
                 <div class="download-buttons">
-                    <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/runs/23796788057/artifacts/6199345274" class="btn btn-download" target="_blank">
+                    <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest" class="btn btn-download" target="_blank">
                         <span>📥 Download Terminal Edition (1.6GB)</span>
                         <small>Direct Link from GitHub →</small>
                     </a>
@@ -124,18 +122,17 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                 <div class="version-badge">🖥️ Xfce GUI</div>
                 <h3>Rusty Arch Duco - Xfce Edition</h3>
                 <div class="download-info">
-                    <p class="version">Latest build: <span id="build-date-gui">Build #23796295654 (March 2026)</span></p>
+                    <p class="version">Latest build: <span id="build-date-gui">latest release</span></p>
                     <p class="size">Download size: <strong>~2.1 GB</strong> (.xz compressed)</p>
                     <p class="description">Full desktop experience with Xfce. Perfect for daily use with miner running in background.</p>
                     <ul class="feature-list">
                         <li>✅ Xfce Desktop Environment</li>
-                        <li>✅ Firefox pre-installed</li>
                         <li>✅ Desktop shortcut for miner</li>
                         <li>✅ LightDM login manager</li>
                     </ul>
                 </div>
                 <div class="download-buttons">
-                    <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/runs/23796295654/artifacts/6199469659" class="btn btn-download" target="_blank">
+                    <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest" class="btn btn-download" target="_blank">
                         <span>📥 Download Xfce Edition (2.1GB)</span>
                         <small>Direct Link from GitHub →</small>
                     </a>
@@ -159,7 +156,6 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                         <tr><td>Disk Space (extracted)</td><td>4GB</td><td>8GB</td></tr>
                         <tr><td>Download Size</td><td>~1.6GB</td><td>~2.1GB</td></tr>
                         <tr><td>USB Required</td><td>8GB+</td><td>16GB+</td></tr>
-                        <tr><td>Browser Included</td><td>❌ No</td><td>✅ Firefox</td></tr>
                         <tr><td>RAM Usage (idle)</td><td>~150MB</td><td>~600MB</td></tr>
                         <tr><td>Best For</td><td>Servers, VPS, Mining Rigs</td><td>Desktop, Daily Use</td></tr>
                     </tbody>
@@ -202,8 +198,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                     <h4>Links</h4>
                     <ul>
                         <li><a href="/">Home</a></li>
-                        <li><a href="/docs/install.html">Install Guide</a></li>
-                        <li><a href="/blog/">Blog</a></li>
+                        <li><a href="/docs/install-gui.html">Install Guide</a></li>
                         <li><a href="https://duco-faucet-wgha.onrender.com" target="_blank">Faucet</a></li>
                     </ul>
                 </div>
@@ -225,7 +220,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
         </div>
     </footer>
 
-    <script src="/static/js/main.js"></script>
+    <script src="/js/main.js"></script>
 </body>
 </html>'''
 
@@ -239,6 +234,10 @@ def index():
 @app.route('/static/<path:filename>')
 def serve_static(filename):
     return send_from_directory(STATIC_DIR, filename)
+
+@app.route('/js/<path:filename>')
+def serve_js(filename):
+    return send_from_directory(os.path.join(ROOT_DIR, 'js'), filename)
 
 # Phục vụ ads.txt
 @app.route('/ads.txt')
@@ -268,4 +267,4 @@ def serve_html(filename):
 
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1", host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)))

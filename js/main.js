@@ -8,7 +8,8 @@ async function loadDownloadStats() {
         if (data && data.stargazers_count) {
             const stars = data.stargazers_count;
             const downloads = stars * 10; // ước lượng
-            document.getElementById('total-downloads').textContent = formatNumber(downloads);
+            const el = document.getElementById('total-downloads');
+            if (el) el.textContent = formatNumber(downloads);
         }
     } catch (e) {
         console.log('Stats API not available');

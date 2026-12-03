@@ -1,0 +1,13 @@
+base
+linux
+linux-firmware
+networkmanager
+openssh
+sudo
+vim
+nano
+tmux
+curl
+wget
+dosfstools
+gptfdisk

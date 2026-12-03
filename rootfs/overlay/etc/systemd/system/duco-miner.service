@@ -1,0 +1,17 @@
+[Unit]
+Description=Duino-Coin Rust miner
+After=network-online.target boot-efi.mount
+Wants=network-online.target
+
+[Service]
+User=miner
+ExecStart=/usr/local/bin/duco_rust_miner
+Restart=always
+RestartSec=10
+Nice=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
