@@ -15,12 +15,18 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # aarch64 chạy trên runner ARM gốc (KVM nếu có), x86_64 trên runner x86
+    runs-on: ${{ inputs.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     env:
       ARCH: ${{ inputs.arch }}
     steps:
       - name: Install dependencies
         run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm || true
+          fi
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             qemu-system-x86 ovmf qemu-system-arm qemu-efi-aarch64 ipxe-qemu qemu-utils \
@@ -28,9 +34,10 @@ jobs:
 
       - name: Install cloudflared
         run: |
-          wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-          chmod +x cloudflared-linux-amd64
-          sudo mv cloudflared-linux-amd64 /usr/local/bin/cloudflared
+          CF="cloudflared-linux-$(dpkg --print-architecture)"   # amd64 | arm64
+          wget -q "https://github.com/cloudflare/cloudflared/releases/latest/download/$CF"
+          chmod +x "$CF"
+          sudo mv "$CF" /usr/local/bin/cloudflared
 
       - name: Download artifact via API
         run: |
@@ -98,9 +105,13 @@ jobs:
         run: |
           cd ./artifact
           if [ "$ARCH" = aarch64 ]; then
-            echo "✅ Booting aarch64 (virt, UEFI, TCG — chậm hơn x86, chờ vài phút)"
+            if [ "$(uname -m)" = aarch64 ] && [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+              ACCEL=(-accel kvm -cpu host); echo "✅ aarch64: KVM"
+            else
+              ACCEL=(-accel tcg,thread=multi -cpu max,pauth-impdef=on); echo "⚠️ aarch64: không có KVM, dùng TCG (chậm)"
+            fi
             qemu-system-aarch64 \
-              -machine virt -cpu max -smp 2 -m 2048 \
+              -machine virt,gic-version=max "${ACCEL[@]}" -smp 2 -m 2048 \
               -drive if=pflash,format=raw,readonly=on,file=efi_code.fd \
               -drive if=pflash,format=raw,file=efi_vars.fd \
               -drive file=disk.img,format=raw,if=none,id=hd0 -device virtio-blk-pci,drive=hd0 \

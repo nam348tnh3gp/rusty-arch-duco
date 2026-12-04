@@ -10,10 +10,19 @@ qemu_base() {
         -drive "file=$img,format=raw,snapshot=on")
       ;;
     aarch64)
-      QEMU_CMD=(qemu-system-aarch64 -machine virt -cpu max -smp 2 -m 2048
+      # Runner ARM + có /dev/kvm → chạy KVM (nhanh như máy thật); không thì TCG.
+      # pauth-impdef=on: tăng tốc TCG rất nhiều so với cpu max mặc định (pointer auth kiểu QARMA).
+      local accel=(-accel tcg,thread=multi -cpu max,pauth-impdef=on)
+      if [ "$(uname -m)" = aarch64 ] && [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+        accel=(-accel kvm -cpu host)
+        echo "==> aarch64: dùng KVM" >&2
+      else
+        echo "==> aarch64: không có KVM, dùng TCG (chậm)" >&2
+      fi
+      QEMU_CMD=(qemu-system-aarch64 -machine virt,gic-version=max "${accel[@]}" -smp 2 -m 2048
         -bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd
         -drive "file=$img,format=raw,if=none,id=hd0,snapshot=on" -device "virtio-blk-pci,drive=hd0"
-        # romfile= (rỗng): không cần efi-virtio.rom (gói ipxe-qemu) — apt --no-install-recommends không cài nó
+        # romfile= (rỗng): không cần efi-virtio.rom (gói ipxe-qemu)
         -netdev user,id=n0 -device "virtio-net-pci,netdev=n0,romfile=")
       ;;
     *) echo "arch không hỗ trợ: $arch" >&2; return 1 ;;
