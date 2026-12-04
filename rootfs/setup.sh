@@ -11,7 +11,16 @@ echo 'arch-duco' > /etc/hostname
 
 rm -f /.keep
 if [ "$VARIANT" = gui ]; then chmod +x /etc/skel/Desktop/*.desktop; fi
+# Arch Linux ARM có sẵn user/dịch vụ mặc định (alarm/alarm, sshd bật): dọn đi
+userdel -r alarm 2>/dev/null || true
+rm -f /etc/ssh/ssh_host_*_key* /etc/systemd/network/*.network
+systemctl disable sshd.service systemd-networkd.service systemd-resolved.service 2>/dev/null || true
 useradd -m -G wheel -s /bin/bash miner
+if [ "$VARIANT" = gui ]; then
+  groupadd -rf autologin
+  groupadd -rf nopasswdlogin
+  usermod -aG autologin,nopasswdlogin miner
+fi
 echo 'root:duco' | chpasswd
 echo 'miner:miner' | chpasswd
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
@@ -25,22 +34,28 @@ if [ "$VARIANT" = gui ]; then units+=(lightdm); fi
 systemctl enable "${units[@]}"
 
 # Kernel + initramfs "generic" (không autodetect) để boot được trên mọi máy.
-# Hook mkinitcpio đã bị tắt lúc cài gói, nên tự copy kernel và dựng initramfs ở đây.
+# Hook mkinitcpio đã bị tắt lúc cài gói, nên tự chuẩn bị kernel và dựng initramfs ở đây.
 rm -f /etc/pacman.d/hooks/90-mkinitcpio-install.hook /etc/pacman.d/hooks/60-mkinitcpio-remove.hook
-kver=
+pkgbase=; kver=
 for d in /usr/lib/modules/*/; do
-  [ "$(cat "${d}pkgbase" 2>/dev/null)" = linux ] && kver=$(basename "$d")
+  [ -f "${d}pkgbase" ] || continue
+  pkgbase=$(cat "${d}pkgbase"); kver=$(basename "$d")
 done
-[ -n "$kver" ] || { echo "không tìm thấy kernel 'linux' trong /usr/lib/modules" >&2; exit 1; }
-install -Dm644 "/usr/lib/modules/$kver/vmlinuz" /boot/vmlinuz-linux
+[ -n "$kver" ] || { echo "không tìm thấy kernel trong /usr/lib/modules" >&2; exit 1; }
+if [ -f /boot/Image ]; then            # Arch Linux ARM (aarch64): gói đã đặt sẵn /boot/Image
+  kimg=/boot/Image
+else                                   # Arch x86_64: tự copy vmlinuz như hook vẫn làm
+  kimg=/boot/vmlinuz-linux
+  install -Dm644 "/usr/lib/modules/$kver/vmlinuz" "$kimg"
+fi
 mkdir -p /etc/mkinitcpio.d
-cat > /etc/mkinitcpio.d/linux.preset <<'PRESET'
-ALL_kver="/boot/vmlinuz-linux"
+cat > "/etc/mkinitcpio.d/${pkgbase}.preset" <<PRESET
+ALL_kver="$kimg"
 PRESETS=('default')
 default_image="/boot/initramfs-linux.img"
 PRESET
-mkinitcpio -p linux
-test -s /boot/vmlinuz-linux && test -s /boot/initramfs-linux.img
+mkinitcpio -p "$pkgbase"
+test -s "$kimg" && test -s /boot/initramfs-linux.img
 
 # mỗi máy tự tạo machine-id và keyring riêng ở lần boot đầu
 : > /etc/machine-id

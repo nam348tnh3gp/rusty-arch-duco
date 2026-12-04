@@ -1,7 +1,5 @@
-base
-linux
+# `base` đã có sẵn trong image gốc (archlinux / ArchLinuxARM)
 mkinitcpio
-linux-firmware
 networkmanager
 openssh
 sudo

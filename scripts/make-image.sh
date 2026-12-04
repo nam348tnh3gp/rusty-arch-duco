@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Tạo ảnh đĩa boot được (GPT, UEFI + BIOS) từ một rootfs tar.
 #
-#   sudo scripts/make-image.sh rootfs.tar arch-duco.img [4G]
+#   sudo [ARCH=aarch64] [EXTRACT_DIR=dir] scripts/make-image.sh rootfs.tar arch-duco.img [4G]
 #
+# ARCH=x86_64 (mặc định): GPT, BIOS + UEFI.   ARCH=aarch64: GPT, UEFI (arm64-efi).
+# EXTRACT_DIR: chép thêm kernel + initramfs ra thư mục này (để boot trực tiếp bằng QEMU -kernel).
 # Cần: sgdisk (gdisk), dosfstools, e2fsprogs, grub-install + grub-pc-bin + grub-efi-amd64-bin
 set -euo pipefail
 
@@ -10,6 +12,12 @@ ROOTFS=${1:?cách dùng: $0 <rootfs.tar> <out.img> [kích thước, mặc địn
 IMG=${2:?cách dùng: $0 <rootfs.tar> <out.img> [kích thước]}
 SIZE=${3:-4G}
 EFI_SIZE=${EFI_SIZE:-256M}
+ARCH=${ARCH:-x86_64}
+case "$ARCH" in
+  x86_64)  KERNEL=/boot/vmlinuz-linux; CONSOLE="console=ttyS0,115200n8 console=tty0"; EFI_TARGET=x86_64-efi ;;
+  aarch64) KERNEL=/boot/Image;         CONSOLE="console=ttyAMA0,115200 console=tty0"; EFI_TARGET=arm64-efi ;;
+  *) echo "ARCH không hỗ trợ: $ARCH" >&2; exit 1 ;;
+esac
 HERE=$(cd "$(dirname "$0")" && pwd)
 CONFIG_SRC=${CONFIG_SRC:-$HERE/../miner/config.yml}
 
@@ -61,16 +69,21 @@ UUID=$ROOT_UUID  /          ext4  rw,relatime  0 1
 UUID=$EFI_UUID   /boot/efi  vfat  rw,relatime,fmask=0022,dmask=0022,iocharset=iso8859-1,nofail,x-systemd.device-timeout=5s  0 2
 FSTAB
 
-echo "==> GRUB (BIOS + UEFI, cài từ máy host, không cần chroot)"
-grub-install --target=i386-pc --boot-directory="$MNT/boot" \
-  --modules="part_gpt part_msdos ext2" --recheck --no-floppy "$LOOP" >/dev/null
-grub-install --target=x86_64-efi --efi-directory="$MNT/boot/efi" \
+echo "==> GRUB ($ARCH, cài từ máy host, không cần chroot)"
+if [ "$ARCH" = x86_64 ]; then
+  grub-install --target=i386-pc --boot-directory="$MNT/boot" \
+    --modules="part_gpt part_msdos ext2" --recheck --no-floppy "$LOOP" >/dev/null
+fi
+grub-install --target="$EFI_TARGET" --efi-directory="$MNT/boot/efi" \
   --boot-directory="$MNT/boot" --modules="part_gpt part_msdos ext2 fat" \
   --removable --no-nvram --no-uefi-secure-boot --recheck >/dev/null
+if [ ! -s "$MNT$KERNEL" ] || [ ! -s "$MNT/boot/initramfs-linux.img" ]; then
+  echo "thiếu $KERNEL hoặc initramfs trong rootfs" >&2; exit 1
+fi
 
 # grub.cfg tĩnh: không cần grub-mkconfig / os-prober, luôn đúng UUID
 # console=tty0 đặt SAU CÙNG để log của systemd hiện trên màn hình; serial vẫn nhận kernel log + getty
-KARGS="root=UUID=$ROOT_UUID rw loglevel=4 console=ttyS0,115200n8 console=tty0 systemd.show_status=true"
+KARGS="root=UUID=$ROOT_UUID rw loglevel=4 $CONSOLE systemd.show_status=true"
 cat > "$MNT/boot/grub/grub.cfg" <<GRUBCFG
 set timeout=3
 set default=0
@@ -79,12 +92,12 @@ insmod ext2
 
 menuentry "Arch Linux" {
   search --no-floppy --fs-uuid --set=root $ROOT_UUID
-  linux /boot/vmlinuz-linux $KARGS
+  linux $KERNEL $KARGS
   initrd /boot/initramfs-linux.img
 }
 menuentry "Arch Linux (text mode)" {
   search --no-floppy --fs-uuid --set=root $ROOT_UUID
-  linux /boot/vmlinuz-linux $KARGS systemd.unit=multi-user.target
+  linux $KERNEL $KARGS systemd.unit=multi-user.target
   initrd /boot/initramfs-linux.img
 }
 GRUBCFG
@@ -103,6 +116,12 @@ cat > "$MNT/boot/efi/README.txt" <<'README'
 duco-config.yml : cấu hình miner (username, mining_key, ...). Sửa rồi khởi động lại máy.
 ssh             : tạo file rỗng tên "ssh" ở đây để bật SSH ở lần boot kế tiếp.
 README
+
+if [ -n "${EXTRACT_DIR:-}" ]; then
+  mkdir -p "$EXTRACT_DIR"
+  cp "$MNT$KERNEL" "$EXTRACT_DIR/kernel"
+  cp "$MNT/boot/initramfs-linux.img" "$EXTRACT_DIR/initramfs.img"
+fi
 
 sync
 umount "$MNT/boot/efi"

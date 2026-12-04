@@ -18,97 +18,92 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - variant: cli
-            size: 4G
-          - variant: gui
-            size: 8G
+          - { name: cli,         arch: x86_64,  variant: cli, size: 4G, runner: ubuntu-latest,     base: 'archlinux:latest' }
+          - { name: gui,         arch: x86_64,  variant: gui, size: 8G, runner: ubuntu-latest,     base: 'archlinux:latest' }
+          # aarch64: rootfs Arch Linux ARM, build trên runner ARM gốc (không giả lập)
+          - { name: aarch64-cli, arch: aarch64, variant: cli, size: 4G, runner: ubuntu-24.04-arm,  base: 'alarm-base' }
+    env:
+      IMG: arch-duco-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
 
       # Rootfs dựng bằng Dockerfile; layer (pacman, cargo deps) được cache giữa các lần chạy
-      - name: Build rootfs (${{ matrix.variant }})
+      - name: Build rootfs (${{ matrix.name }})
         uses: docker/build-push-action@v6
         with:
           context: .
           file: rootfs/Dockerfile
-          build-args: VARIANT=${{ matrix.variant }}
+          build-args: |
+            VARIANT=${{ matrix.variant }}
+            ARCH=${{ matrix.arch }}
+            BASE=${{ matrix.base }}
           outputs: type=tar,dest=${{ github.workspace }}/rootfs.tar
-          cache-from: type=gha,scope=${{ matrix.variant }}
-          cache-to: type=gha,scope=${{ matrix.variant }},mode=max
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
 
       - name: Install image tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gdisk dosfstools e2fsprogs \
-            grub-pc-bin grub-efi-amd64-bin grub2-common
+          if [ "${{ matrix.arch }}" = x86_64 ]; then
+            grub="grub-pc-bin grub-efi-amd64-bin"
+            qemu="qemu-system-x86 ovmf"
+          else
+            grub="grub-efi-arm64-bin"
+            qemu="qemu-system-arm qemu-efi-aarch64"
+          fi
+          # shellcheck disable=SC2086
+          sudo apt-get install -y --no-install-recommends gdisk dosfstools e2fsprogs grub2-common $grub $qemu
 
       - name: Make disk image
-        run: sudo bash scripts/make-image.sh rootfs.tar arch-duco-${{ matrix.variant }}.img ${{ matrix.size }}
+        run: |
+          sudo env ARCH=${{ matrix.arch }} EXTRACT_DIR=boot-files \
+            bash scripts/make-image.sh rootfs.tar "$IMG.img" ${{ matrix.size }}
+          sudo chown -R "$USER" "$IMG.img" boot-files 2>/dev/null || sudo chown "$USER" "$IMG.img"
 
-      - name: Fix image ownership
-        run: sudo chown "$USER" arch-duco-${{ matrix.variant }}.img
-
-      - name: Smoke test (boot BIOS + UEFI bằng QEMU)
-        if: matrix.variant == 'cli'
+      - name: Smoke test x86_64 (boot BIOS + UEFI bằng QEMU)
+        if: matrix.name == 'cli'
         timeout-minutes: 20
         run: |
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
-          ls /usr/share/OVMF/ /usr/share/ovmf/ 2>/dev/null || true
-          OVMF_CODE=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -n1)
-          OVMF_VARS=$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/dev/null | head -n1)
-
-          boot_test() {  # $1=tên  $2...=tham số qemu thêm; chờ tối đa 8 phút
-            local name=$1; shift
-            rm -f "serial-$name.log" "qemu-$name.log"
-            qemu-system-x86_64 -m 2048 -smp 2 -machine accel=tcg -cpu max \
-              -drive file=arch-duco-cli.img,format=raw,snapshot=on \
-              -display none -serial "file:serial-$name.log" "$@" >"qemu-$name.log" 2>&1 &
-            local pid=$! i
-            for i in $(seq 120); do
-              if grep -q 'login:' "serial-$name.log" 2>/dev/null; then
-                kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
-                echo "✅ $name boot OK sau ~$((i*4))s"; return 0
-              fi
-              if ! kill -0 "$pid" 2>/dev/null; then
-                echo "❌ $name: QEMU thoát sớm"; cat "qemu-$name.log"; tail -40 "serial-$name.log" 2>/dev/null || true
-                return 1
-              fi
-              [ $((i % 8)) -eq 0 ] && echo "… $name đang boot (${i}0/4 s)"
-              sleep 4
-            done
-            kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
-            echo "❌ $name không boot tới login sau 8 phút"; cat "qemu-$name.log"; tail -60 "serial-$name.log" || true
-            return 1
-          }
-
-          boot_test bios
-          if [ -n "$OVMF_CODE" ] && [ -n "$OVMF_VARS" ]; then
-            cp "$OVMF_VARS" ovmf_vars.fd
-            boot_test uefi \
-              -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-              -drive if=pflash,format=raw,file=ovmf_vars.fd
+          source scripts/lib-qemu.sh
+          qemu_base x86_64 "$IMG.img"
+          bash scripts/boot-test.sh bios -- "${QEMU_CMD[@]}"
+          code=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -n1)
+          vars=$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/dev/null | head -n1)
+          if [ -n "$code" ] && [ -n "$vars" ]; then
+            cp "$vars" ovmf_vars.fd
+            bash scripts/boot-test.sh uefi -- "${QEMU_CMD[@]}" \
+              -drive "if=pflash,format=raw,readonly=on,file=$code" \
+              -drive "if=pflash,format=raw,file=ovmf_vars.fd"
           else
             echo "⚠️ Không thấy OVMF trên runner, bỏ qua test UEFI"
           fi
 
-      - name: Login check qua serial (chẩn đoán)
-        if: matrix.variant == 'cli'
-        continue-on-error: true
-        timeout-minutes: 15
+      - name: Smoke test aarch64 (QEMU virt + UEFI)
+        if: matrix.arch == 'aarch64'
+        timeout-minutes: 30
         run: |
+          source scripts/lib-qemu.sh
+          qemu_base aarch64 "$IMG.img"
+          bash scripts/boot-test.sh arm64-uefi -t 900 -- "${QEMU_CMD[@]}"
+
+      - name: Login check qua serial (chẩn đoán)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          source scripts/lib-qemu.sh
+          qemu_base ${{ matrix.arch }} "$IMG.img"
           rm -f /tmp/ser.sock
-          qemu-system-x86_64 -m 2048 -smp 2 -machine accel=tcg -cpu max \
-            -drive file=arch-duco-cli.img,format=raw,snapshot=on \
-            -display none -chardev socket,id=ser,path=/tmp/ser.sock,server=on,wait=off \
-            -serial chardev:ser &
+          "${QEMU_CMD[@]}" -display none \
+            -chardev socket,id=ser,path=/tmp/ser.sock,server=on,wait=off -serial chardev:ser &
           QPID=$!
           python3 scripts/serial-login-check.py /tmp/ser.sock root duco || RC=$?
           kill "$QPID" 2>/dev/null || true
@@ -116,16 +111,23 @@ jobs:
 
       - name: Compress
         run: |
-          f=arch-duco-${{ matrix.variant }}
-          xz -T0 -6 -c "$f.img" > "$f.img.xz"
-          rm -f "$f.img"
-          sha256sum "$f.img.xz" > "$f.img.xz.sha256"
-          ls -lh arch-duco-*
+          xz -T0 -6 -c "$IMG.img" > "$IMG.img.xz"
+          rm -f "$IMG.img"
+          sha256sum "$IMG.img.xz" > "$IMG.img.xz.sha256"
+          if [ "${{ matrix.arch }}" = aarch64 ]; then   # chạy trong Termux: boot trực tiếp kernel
+            cp boot-files/kernel "$IMG-kernel"
+            cp boot-files/initramfs.img "$IMG-initramfs.img"
+            cp scripts/run-termux.sh run-termux.sh
+          fi
+          ls -lh arch-duco-* run-termux.sh 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
-          name: arch-duco-${{ matrix.variant }}
-          path: arch-duco-${{ matrix.variant }}.img.xz*
+          name: arch-duco-${{ matrix.name }}
+          path: |
+            arch-duco-${{ matrix.name }}*
+            run-termux.sh
+          if-no-files-found: error
           compression-level: 0   # đã nén xz, không nén lại
           retention-days: 30
 

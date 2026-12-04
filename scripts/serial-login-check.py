@@ -5,6 +5,7 @@ QEMU: -chardev socket,id=ser,path=SOCK,server=on,wait=off -serial chardev:ser
 Dùng: serial-login-check.py SOCK [user] [password]
 Exit 0 = đăng nhập được và vào shell; 1 = lỗi (login loop, timeout...).
 """
+import codecs
 import re
 import socket
 import sys
@@ -26,6 +27,8 @@ else:
 sock.settimeout(1)
 buf = ""
 pre = ""
+dec = codecs.getincrementaldecoder("utf-8")("replace")
+ANSI = re.compile(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]")
 
 
 def pump():
@@ -33,7 +36,7 @@ def pump():
     try:
         d = sock.recv(65536)
         if d:
-            buf += d.decode("utf-8", "replace")
+            buf += ANSI.sub("", dec.decode(d))
     except socket.timeout:
         pass
 
@@ -93,9 +96,17 @@ cmds = (
     "systemctl --failed --no-pager; "
     "lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT; df -h / /boot/efi; "
     "journalctl -b --no-pager -p warning | tail -40; "
-    "journalctl -b --no-pager -u duco-firstboot -u duco-miner | tail -25"
+    "journalctl -b --no-pager -u duco-firstboot -u duco-miner | tail -25; "
+    "if systemctl cat lightdm >/dev/null 2>&1; then sleep 30; "
+    "echo '--- LIGHTDM ---'; systemctl is-active lightdm; id miner; "
+    "loginctl list-sessions --no-legend; "
+    "journalctl -b --no-pager -u lightdm | tail -30; "
+    "tail -40 /var/log/lightdm/lightdm.log 2>&1; "
+    "echo '--- X / SESSION ---'; ls /usr/share/xsessions; ls -la /home/miner; "
+    "tail -30 /var/log/lightdm/x-0.log 2>&1; tail -40 /home/miner/.xsession-errors 2>&1; "
+    "journalctl -b --no-pager -p err | tail -30; fi"
 )
-send(f"echo __S__; ({cmds}) 2>&1; echo __E__")
-m = wait(r"__E__", 120)
+send(f"echo __S_$((1+1))__; ({cmds}) 2>&1; echo __E_$((1+1))__")
+m = wait(r"__E_2__", 180)
 print(pre if m else "(timeout khi chạy chẩn đoán)\n" + buf)
 sys.exit(0)
