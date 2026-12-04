@@ -27,6 +27,7 @@ echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
 chmod 440 /etc/sudoers.d/10-wheel
 
 chmod 755 /usr/local/sbin/duco-firstboot /usr/local/bin/duco_rust_miner
+if [ "$VARIANT" = gui ]; then chmod 755 /usr/local/bin/duco-first-login; fi
 chmod 644 /etc/duco-miner/config.yml
 
 units=(NetworkManager NetworkManager-wait-online systemd-timesyncd duco-firstboot duco-miner)

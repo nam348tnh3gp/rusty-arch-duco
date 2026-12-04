@@ -66,7 +66,7 @@ mkdir -p "$MNT/boot/efi" "$MNT/boot/grub"
 
 cat > "$MNT/etc/fstab" <<FSTAB
 UUID=$ROOT_UUID  /          ext4  rw,relatime  0 1
-UUID=$EFI_UUID   /boot/efi  vfat  rw,relatime,fmask=0022,dmask=0022,iocharset=iso8859-1,nofail,x-systemd.device-timeout=5s  0 2
+UUID=$EFI_UUID   /boot/efi  vfat  rw,relatime,fmask=0022,dmask=0022,iocharset=iso8859-1,nofail,x-systemd.device-timeout=30s  0 2
 FSTAB
 
 echo "==> GRUB ($ARCH, cài từ máy host, không cần chroot)"

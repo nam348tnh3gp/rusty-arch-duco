@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 FROM scratch AS alarm-base
 COPY --from=alarm-fetch /rootfs/ /
-RUN sed -i '/^CheckSpace/d' /etc/pacman.conf \
+RUN sed -i '/^CheckSpace/d; /^\[options\]/a DisableSandbox' /etc/pacman.conf \
  && pacman-key --init && pacman-key --populate archlinuxarm
 
 ############ 2b. Arch base ############

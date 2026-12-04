@@ -1,5 +1,5 @@
 [Desktop Entry]
 Type=Application
 Name=Arch Duco first login help
-Exec=sh -c "zenity --text-info --title=\"Arch Duco\" --filename=/usr/share/duco/howto.txt --width=800 --height=600; rm -f \"\$HOME/.config/autostart/show-instructions.desktop\""
+Exec=/usr/local/bin/duco-first-login
 OnlyShowIn=XFCE;
