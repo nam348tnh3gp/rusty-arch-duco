@@ -20,13 +20,19 @@ jobs:
     env:
       ARCH: ${{ inputs.arch }}
     steps:
-      - name: Install dependencies
+      - name: Enable KVM
         run: |
           if [ -e /dev/kvm ]; then
             echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
             sudo udevadm control --reload-rules
             sudo udevadm trigger --name-match=kvm || true
+            ls -l /dev/kvm
+          else
+            echo "⚠️ Runner không có /dev/kvm — QEMU sẽ tự chuyển sang TCG (chậm hơn)"
           fi
+
+      - name: Install dependencies
+        run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             qemu-system-x86 ovmf qemu-system-arm qemu-efi-aarch64 ipxe-qemu qemu-utils \
@@ -120,6 +126,7 @@ jobs:
               -vnc :1 \
               -serial file:qemu.log &
           elif [ -f ovmf_code.fd ] && [ -f ovmf_vars.fd ]; then
+            if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then XACCEL=(-machine accel=kvm -cpu host); echo "✅ x86_64: KVM"; else XACCEL=(-machine accel=tcg -cpu max); echo "⚠️ x86_64: TCG"; fi
             echo "✅ Booting x86_64 with UEFI using pflash"
             qemu-system-x86_64 \
               -drive file=disk.img,format=raw \
@@ -128,18 +135,17 @@ jobs:
               -drive if=pflash,format=raw,file=ovmf_vars.fd \
               -vga std -vnc :1 \
               -netdev user,id=net0 -device e1000,netdev=net0 \
-              -cpu max -smp 2 \
-              -machine accel=tcg \
+              -smp 2 "${XACCEL[@]}" \
               -serial file:qemu.log &
           else
+            if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then XACCEL=(-machine accel=kvm -cpu host); else XACCEL=(-machine accel=tcg -cpu max); fi
             echo "⚠️ OVMF files not found, using Legacy BIOS (SeaBIOS)"
             qemu-system-x86_64 \
               -drive file=disk.img,format=raw \
               -m 2048 \
               -vga std -vnc :1 \
               -netdev user,id=net0 -device e1000,netdev=net0 \
-              -cpu max -smp 2 \
-              -machine accel=tcg \
+              -smp 2 "${XACCEL[@]}" \
               -serial file:qemu.log &
           fi
           sleep 15

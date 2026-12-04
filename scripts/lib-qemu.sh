@@ -6,7 +6,15 @@ qemu_base() {
   local arch=$1 img=$2
   case "$arch" in
     x86_64)
-      QEMU_CMD=(qemu-system-x86_64 -m 2048 -smp 2 -machine accel=tcg -cpu max
+      # Host x86_64 có /dev/kvm → KVM; không thì TCG (tự động dự phòng)
+      local xaccel=(-machine accel=tcg -cpu max)
+      if [ "$(uname -m)" = x86_64 ] && [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+        xaccel=(-machine accel=kvm -cpu host)
+        echo "==> x86_64: dùng KVM" >&2
+      else
+        echo "==> x86_64: không có KVM, dùng TCG (chậm)" >&2
+      fi
+      QEMU_CMD=(qemu-system-x86_64 -m 2048 -smp 2 "${xaccel[@]}"
         -drive "file=$img,format=raw,snapshot=on")
       ;;
     aarch64)
