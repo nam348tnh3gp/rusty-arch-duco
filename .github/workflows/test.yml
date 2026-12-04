@@ -7,15 +7,24 @@ on:
         description: 'Artifact URL (e.g., https://github.com/owner/repo/actions/runs/123/artifacts/456)'
         required: true
         type: string
+      arch:
+        description: 'Kiến trúc của artifact'
+        type: choice
+        options: [x86_64, aarch64]
+        default: x86_64
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      ARCH: ${{ inputs.arch }}
     steps:
       - name: Install dependencies
         run: |
-          sudo apt update
-          sudo apt install -y qemu-system-x86 ovmf novnc websockify curl wget unzip jq
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-x86 ovmf qemu-system-arm qemu-efi-aarch64 ipxe-qemu qemu-utils \
+            novnc websockify curl wget unzip jq xz-utils
 
       - name: Install cloudflared
         run: |
@@ -27,37 +36,36 @@ jobs:
         run: |
           mkdir -p ./artifact
           cd ./artifact
-          
+
           ARTIFACT_URL="${{ github.event.inputs.artifact_url }}"
           ARTIFACT_ID=$(echo "$ARTIFACT_URL" | grep -oE '[0-9]+$')
-          
+
           echo "Artifact ID: $ARTIFACT_ID"
-          
+
           API_RESPONSE=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$ARTIFACT_ID")
-          
+
           DOWNLOAD_URL=$(echo "$API_RESPONSE" | jq -r '.archive_download_url')
-          
+
           if [ -z "$DOWNLOAD_URL" ] || [ "$DOWNLOAD_URL" = "null" ]; then
             echo "Error: Cannot get download URL"
             echo "API Response: $API_RESPONSE"
             exit 1
           fi
-          
+
           echo "Download URL: $DOWNLOAD_URL"
-          
+
           curl -L -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
             -o artifact.zip "$DOWNLOAD_URL"
-          
+
           unzip artifact.zip
 
       - name: Extract image
         run: |
           cd ./artifact
-          if ls *.xz 1> /dev/null 2>&1; then
-            xz -d *.xz
-          fi
+          # chỉ giải nén ảnh đĩa (aarch64 còn có kernel/initramfs/run-termux.sh đi kèm)
+          for f in *.img.xz; do [ -e "$f" ] && xz -d "$f"; done
           IMG_FILE=$(ls *.img 2>/dev/null | head -n 1)
           if [ -n "$IMG_FILE" ]; then
             mv "$IMG_FILE" disk.img
@@ -66,31 +74,47 @@ jobs:
             exit 1
           fi
 
-      - name: Prepare OVMF files
+      - name: Prepare firmware
         run: |
           cd ./artifact
-          # Copy OVMF files từ system vào thư mục artifact để có quyền ghi
-          cp /usr/share/OVMF/OVMF_CODE_4M.fd ./ovmf_code.fd
-          cp /usr/share/OVMF/OVMF_VARS_4M.fd ./ovmf_vars.fd
-          chmod 644 ./ovmf_code.fd ./ovmf_vars.fd
-          echo "✅ OVMF files prepared"
+          if [ "$ARCH" = aarch64 ]; then
+            # AAVMF/QEMU_EFI cho aarch64 'virt' (cần ghi được → copy ra, pad 64MiB)
+            cp /usr/share/qemu-efi-aarch64/QEMU_EFI.fd ./efi_code.fd
+            truncate -s 64M ./efi_code.fd
+            truncate -s 64M ./efi_vars.fd
+          else
+            # Copy OVMF files từ system vào thư mục artifact để có quyền ghi
+            code=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -n1)
+            vars=$(ls /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd 2>/dev/null | head -n1)
+            if [ -n "$code" ] && [ -n "$vars" ]; then
+              cp "$code" ./ovmf_code.fd
+              cp "$vars" ./ovmf_vars.fd
+              chmod 644 ./ovmf_code.fd ./ovmf_vars.fd
+            fi
+          fi
+          echo "✅ Firmware prepared ($ARCH)"
 
-      - name: Start QEMU with VNC (using pflash)
+      - name: Start QEMU with VNC
         run: |
           cd ./artifact
-          OVMF_CODE="./ovmf_code.fd"
-          OVMF_VARS="./ovmf_vars.fd"
-          
-          if [ -f "$OVMF_CODE" ] && [ -f "$OVMF_VARS" ]; then
-            echo "✅ Booting with UEFI using pflash"
-            echo "   OVMF_CODE: $OVMF_CODE"
-            echo "   OVMF_VARS: $OVMF_VARS"
-            
+          if [ "$ARCH" = aarch64 ]; then
+            echo "✅ Booting aarch64 (virt, UEFI, TCG — chậm hơn x86, chờ vài phút)"
+            qemu-system-aarch64 \
+              -machine virt -cpu max -smp 2 -m 2048 \
+              -drive if=pflash,format=raw,readonly=on,file=efi_code.fd \
+              -drive if=pflash,format=raw,file=efi_vars.fd \
+              -drive file=disk.img,format=raw,if=none,id=hd0 -device virtio-blk-pci,drive=hd0 \
+              -netdev user,id=net0 -device virtio-net-pci,netdev=net0,romfile= \
+              -device virtio-gpu-pci -device qemu-xhci -device usb-kbd -device usb-mouse \
+              -vnc :1 \
+              -serial file:qemu.log &
+          elif [ -f ovmf_code.fd ] && [ -f ovmf_vars.fd ]; then
+            echo "✅ Booting x86_64 with UEFI using pflash"
             qemu-system-x86_64 \
               -drive file=disk.img,format=raw \
               -m 2048 \
-              -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-              -drive if=pflash,format=raw,file="$OVMF_VARS" \
+              -drive if=pflash,format=raw,readonly=on,file=ovmf_code.fd \
+              -drive if=pflash,format=raw,file=ovmf_vars.fd \
               -vga std -vnc :1 \
               -netdev user,id=net0 -device e1000,netdev=net0 \
               -cpu max -smp 2 \
@@ -108,6 +132,7 @@ jobs:
               -serial file:qemu.log &
           fi
           sleep 15
+          pgrep -f 'qemu-system' > /dev/null || { echo "❌ QEMU đã thoát"; cat qemu.log 2>/dev/null; exit 1; }
 
       - name: Start noVNC
         run: |
@@ -127,13 +152,13 @@ jobs:
       - name: Show public URL
         run: |
           echo "=========================================="
-          echo "  🖥️  VNC Server is running!"
+          echo "  🖥️  VNC Server is running! ($ARCH)"
           echo "  📡 Public URL: $(cat tunnel_url.txt)/vnc.html?autoconnect=true&resize=scale"
           echo "  ⏱️  This URL will be active for ~15 minutes."
           echo "=========================================="
           echo ""
           echo "====== QEMU Serial Log (first 50 lines) ======"
-          cat ./artifact/qemu.log 2>/dev/null | head -50 || echo "No log yet"
+          head -50 ./artifact/qemu.log 2>/dev/null || echo "No log yet"
 
       - name: Keep alive for testing
         run: sleep 900

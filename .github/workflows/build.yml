@@ -1,12 +1,22 @@
 name: Build image
 
+# Chỉ chạy thủ công (Actions → Build image → Run workflow).
+# Tick biến thể muốn build: cli / gui (x86_64) / aarch64-cli.
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths-ignore: ['docs/**', 'static/**', 'js/**', 'app.py', '*.md']
   workflow_dispatch:
     inputs:
+      cli:
+        description: 'Build cli (x86_64)'
+        type: boolean
+        default: false
+      gui:
+        description: 'Build gui (x86_64)'
+        type: boolean
+        default: false
+      aarch64:
+        description: 'Build aarch64-cli (Arch Linux ARM, runner ARM)'
+        type: boolean
+        default: false
       release:
         description: 'Đăng lên GitHub Releases'
         type: boolean
@@ -14,21 +24,45 @@ on:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  prepare:
+    name: chọn biến thể
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      empty: ${{ steps.m.outputs.empty }}
+    steps:
+      - id: m
+        env:
+          CLI: ${{ inputs.cli }}
+          GUI: ${{ inputs.gui }}
+          AARCH64: ${{ inputs.aarch64 }}
+        run: |
+          items=()
+          [ "$CLI" = true ]     && items+=('{"name":"cli","arch":"x86_64","variant":"cli","size":"4G","runner":"ubuntu-latest","base":"archlinux:latest"}')
+          [ "$GUI" = true ]     && items+=('{"name":"gui","arch":"x86_64","variant":"gui","size":"8G","runner":"ubuntu-latest","base":"archlinux:latest"}')
+          # aarch64: rootfs Arch Linux ARM, build trên runner ARM gốc (không giả lập)
+          [ "$AARCH64" = true ] && items+=('{"name":"aarch64-cli","arch":"aarch64","variant":"cli","size":"4G","runner":"ubuntu-24.04-arm","base":"alarm-base"}')
+          if [ "${#items[@]}" -eq 0 ]; then
+            echo "::warning::Chưa chọn biến thể nào (cli / gui / aarch64) — không có gì để build."
+            echo 'empty=true' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+          else
+            echo 'empty=false' >> "$GITHUB_OUTPUT"
+            echo "matrix={\"include\":[$(IFS=,; echo "${items[*]}")]}" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: build (${{ matrix.name }})
+    needs: prepare
+    if: needs.prepare.outputs.empty == 'false'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { name: cli,         arch: x86_64,  variant: cli, size: 4G, runner: ubuntu-latest,     base: 'archlinux:latest' }
-          - { name: gui,         arch: x86_64,  variant: gui, size: 8G, runner: ubuntu-latest,     base: 'archlinux:latest' }
-          # aarch64: rootfs Arch Linux ARM, build trên runner ARM gốc (không giả lập)
-          - { name: aarch64-cli, arch: aarch64, variant: cli, size: 4G, runner: ubuntu-24.04-arm,  base: 'alarm-base' }
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     env:
       IMG: arch-duco-${{ matrix.name }}
     steps:
@@ -58,7 +92,7 @@ jobs:
             qemu="qemu-system-x86 ovmf"
           else
             grub="grub-efi-arm64-bin"
-            qemu="qemu-system-arm qemu-efi-aarch64"
+            qemu="qemu-system-arm qemu-efi-aarch64 ipxe-qemu"
           fi
           # shellcheck disable=SC2086
           sudo apt-get install -y --no-install-recommends gdisk dosfstools e2fsprogs grub2-common $grub $qemu
@@ -133,7 +167,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+    if: ${{ !cancelled() && needs.build.result == 'success' && inputs.release }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -144,5 +178,5 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
+          tag_name: build-${{ github.run_number }}
           files: dist/*
