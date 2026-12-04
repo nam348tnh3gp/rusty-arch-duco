@@ -39,23 +39,29 @@ systemctl enable "${units[@]}"
 rm -f /etc/pacman.d/hooks/90-mkinitcpio-install.hook /etc/pacman.d/hooks/60-mkinitcpio-remove.hook
 pkgbase=; kver=
 for d in /usr/lib/modules/*/; do
-  [ -f "${d}pkgbase" ] || continue
-  pkgbase=$(cat "${d}pkgbase"); kver=$(basename "$d")
+  [ -d "$d" ] || continue
+  kver=$(basename "$d")
+  [ -f "${d}pkgbase" ] && pkgbase=$(cat "${d}pkgbase")
 done
-[ -n "$kver" ] || { echo "không tìm thấy kernel trong /usr/lib/modules" >&2; exit 1; }
+if [ -z "$kver" ]; then
+  echo "không tìm thấy kernel trong /usr/lib/modules:" >&2; ls -la /usr/lib/modules /boot >&2; exit 1
+fi
 if [ -f /boot/Image ]; then            # Arch Linux ARM (aarch64): gói đã đặt sẵn /boot/Image
   kimg=/boot/Image
+  [ -n "$pkgbase" ] || pkgbase=$(pacman -Qqo /boot/Image 2>/dev/null || echo linux-aarch64)
 else                                   # Arch x86_64: tự copy vmlinuz như hook vẫn làm
   kimg=/boot/vmlinuz-linux
+  [ -n "$pkgbase" ] || pkgbase=linux
   install -Dm644 "/usr/lib/modules/$kver/vmlinuz" "$kimg"
 fi
+echo "kernel: pkgbase=$pkgbase kver=$kver image=$kimg"
 mkdir -p /etc/mkinitcpio.d
 cat > "/etc/mkinitcpio.d/${pkgbase}.preset" <<PRESET
 ALL_kver="$kimg"
 PRESETS=('default')
 default_image="/boot/initramfs-linux.img"
 PRESET
-mkinitcpio -p "$pkgbase"
+mkinitcpio -k "$kver" -g /boot/initramfs-linux.img
 test -s "$kimg" && test -s /boot/initramfs-linux.img
 
 # mỗi máy tự tạo machine-id và keyring riêng ở lần boot đầu

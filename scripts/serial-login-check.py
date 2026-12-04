@@ -104,7 +104,7 @@ cmds = (
     "grep -nE 'return value|Running command|Logging to|Failed|rror|wrapper' /var/log/lightdm/lightdm.log | head -40; "
     "echo '--- lightdm.conf ---'; grep -v '^#' /etc/lightdm/lightdm.conf | grep -v '^$'; "
     "ls -la /etc/lightdm /usr/bin/lightdm-session 2>&1 | head -15; "
-    "which startxfce4 xfce4-session xfwm4 xfdesktop xfce4-panel dbus-launch xrdb 2>&1; "
+    "for c in startxfce4 xfce4-session xfwm4 xfdesktop xfce4-panel; do command -v $c || echo MISSING:$c; done; "
     "cat /usr/share/xsessions/xfce.desktop | head -12; head -30 /etc/lightdm/Xsession; "
     "tail -20 /var/log/lightdm/lightdm.log 2>&1; "
     "echo '--- X / SESSION ---'; ls /usr/share/xsessions; ls -la /home/miner; "
