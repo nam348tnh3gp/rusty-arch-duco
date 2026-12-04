@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# arch-duco-setup — run the miner's first-time setup (username, mining key, ...)
+# Chạy lại phần cài đặt lần đầu của miner (tài khoản, mining key, ...)
+set -u
+export DUCO_DATA_DIR=/var/lib/duco-miner
+BIN=/usr/local/bin/arch-duco-miner
+CFG="$DUCO_DATA_DIR/Settings.toml"
+
+if [ "$(id -u)" -eq 0 ]; then
+  run=(runuser -u miner -- env DUCO_DATA_DIR="$DUCO_DATA_DIR")
+elif [ "$(id -un)" = miner ]; then
+  run=(env DUCO_DATA_DIR="$DUCO_DATA_DIR")
+else
+  run=(sudo -u miner env DUCO_DATA_DIR="$DUCO_DATA_DIR")
+fi
+
+"${run[@]}" "$BIN" --setup
+if [ ! -s "$CFG" ]; then
+  echo
+  echo "Setup was not completed. Run 'arch-duco-setup' again."
+  echo "Chưa cài đặt xong. Hãy chạy lại 'arch-duco-setup'."
+  exit 1
+fi
+
+# (re)start the miner service with the new settings
+if [ "$(id -u)" -eq 0 ]; then systemctl restart duco-miner; else sudo systemctl restart duco-miner; fi
+echo "Miner started. View log: duco-miner-log"
+echo "Miner đã chạy. Xem log: duco-miner-log"

@@ -10,14 +10,14 @@ Ghi ra USB/ổ đĩa bằng balenaEtcher / Rufus / `dd`. Phân vùng gốc **t�
 | | |
 |---|---|
 | Tài khoản | `root / duco`, `miner / miner` — **đổi bằng `passwd`** |
-| Miner | chạy nền bằng systemd: `journalctl -fu duco-miner` |
-| Cấu hình | sửa `duco-config.yml` trong phân vùng EFI (mở được từ Windows), hoặc `/etc/duco-miner/config.yml`, rồi `sudo systemctl restart duco-miner` |
+| Lần boot đầu | **GUI:** bấm shortcut **DuinoCoin Miner (log)** trên desktop · **CLI:** chạy `arch-duco-setup` → nhập tài khoản, mining key... (EN + VI) |
+| Miner | chạy nền bằng systemd: `duco-miner-log` hoặc `journalctl -fu duco-miner` |
+| Cài đặt lại | `arch-duco-setup` (hiện đúng màn hình first setup của miner), cấu hình lưu ở `/var/lib/duco-miner/Settings.toml` |
 | SSH | mặc định **tắt**. Tạo file rỗng tên `ssh` trong phân vùng EFI để bật |
 | GUI đen màn hình | GRUB → "Arch Linux (text mode)" |
 | Đăng nhập GUI | tự đăng nhập user `miner`; nếu hiện màn hình LightDM, dùng `miner` / `miner` (LightDM **không cho** đăng nhập root) |
 
-> ⚠️ `miner/config.yml` trong repo là cấu hình **mặc định đóng vào image**. Hãy đặt `username` / `mining_key` của bạn
-> (hoặc ghi rõ cho người tải) trước khi phát hành, vì ai không sửa sẽ đào về tài khoản này.
+> Image **không** đóng sẵn tài khoản nào: miner chỉ chạy sau khi người dùng nhập thông tin ở first setup.
 
 ## aarch64 (chạy thử trong Termux)
 Chỉ có bản CLI, rootfs từ [Arch Linux ARM](https://archlinuxarm.org). Tải từ Releases: `arch-duco-aarch64-cli.img.xz`,
@@ -49,12 +49,12 @@ rootfs/overlay*/         file được chép nguyên vào image (service, motd, 
 rootfs/setup.sh          user, locale, enable service, initramfs
 scripts/make-image.sh    phân vùng + giải nén + GRUB -> .img
 .github/workflows/       build.yml (matrix cli/gui + smoke test QEMU + release), test.yml
-miner/                   miner Rust (thread thường, không tokio)
+miner/                   miner Rust (Arch-Duco PC Miner, có wizard first setup)
 ```
 
 ## Miner
-`username`, `mining_key`, `difficulty`, `rig_identifier`, `thread_count` (`0` = tất cả nhân CPU).
-Thứ tự tìm config: tham số dòng lệnh → `$DUCO_CONFIG` → `/boot/efi/duco-config.yml` → `/etc/duco-miner/config.yml` → `./config.yml`.
-`DUCO_VERBOSE=1` để in từng share.
+Lần đầu chạy miner hỏi: username, mining key, intensity, threads, start difficulty, rig name rồi lưu `Settings.toml`
+(thư mục: `$DUCO_DATA_DIR`, trong image là `/var/lib/duco-miner`). `arch-duco-miner --setup` chỉ chạy phần cài đặt rồi thoát.
+Service `duco-miner` chỉ khởi động khi đã có `Settings.toml`.
 
 MIT License · https://github.com/nam348tnh3gp

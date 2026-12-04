@@ -1,14 +1,17 @@
 ============================================
   Arch Linux + Duino-Coin miner (Rust)
 ============================================
-  Tài khoản: root / duco   |   miner / miner   (ĐỔI MẬT KHẨU: passwd)
+  [EN] FIRST TIME? Set up your miner (username, mining key...):
+         arch-duco-setup
+       Accounts: root / duco  |  miner / miner  (change: passwd)
+       Log:      duco-miner-log     (or: journalctl -fu duco-miner)
+       Restart:  sudo systemctl restart duco-miner
+       SSH:      create an empty file named "ssh" in the EFI partition, reboot
 
-  Miner chạy nền như service:
-    journalctl -fu duco-miner                  xem log
-    sudo systemctl restart duco-miner
-    sudo systemctl disable --now duco-miner    tắt tự chạy
-
-  Config: sửa duco-config.yml trong phân vùng EFI (mở được từ Windows)
-          hoặc /etc/duco-miner/config.yml
-  SSH:    tạo file rỗng tên "ssh" trong phân vùng EFI rồi khởi động lại
+  [VI] LẦN ĐẦU DÙNG? Nhập thông tin miner (tài khoản, mining key...):
+         arch-duco-setup
+       Tài khoản: root / duco  |  miner / miner  (ĐỔI MẬT KHẨU: passwd)
+       Xem log:   duco-miner-log   (hoặc: journalctl -fu duco-miner)
+       Chạy lại:  sudo systemctl restart duco-miner
+       SSH:       tạo file rỗng tên "ssh" trong phân vùng EFI rồi khởi động lại
 ============================================

@@ -19,7 +19,6 @@ case "$ARCH" in
   *) echo "ARCH không hỗ trợ: $ARCH" >&2; exit 1 ;;
 esac
 HERE=$(cd "$(dirname "$0")" && pwd)
-CONFIG_SRC=${CONFIG_SRC:-$HERE/../miner/config.yml}
 
 [ "$(id -u)" -eq 0 ] || { echo "cần chạy bằng root (sudo)" >&2; exit 1; }
 for t in sgdisk losetup mkfs.vfat mkfs.ext4 blkid tar grub-install truncate e2fsck; do
@@ -111,10 +110,9 @@ configfile (\$root)/boot/grub/grub.cfg
 EFICFG
 
 # File người dùng sửa được từ Windows sau khi ghi đĩa
-install -m 0644 "$CONFIG_SRC" "$MNT/boot/efi/duco-config.yml"
 cat > "$MNT/boot/efi/README.txt" <<'README'
-duco-config.yml : cấu hình miner (username, mining_key, ...). Sửa rồi khởi động lại máy.
-ssh             : tạo file rỗng tên "ssh" ở đây để bật SSH ở lần boot kế tiếp.
+Miner setup / Cai dat miner : chay lenh `arch-duco-setup` (hoac bam icon "DuinoCoin Miner (log)" tren GUI).
+ssh : tao file rong ten "ssh" o day de bat SSH o lan boot ke tiep / create an empty file named "ssh" here to enable SSH on next boot.
 README
 
 if [ -n "${EXTRACT_DIR:-}" ]; then

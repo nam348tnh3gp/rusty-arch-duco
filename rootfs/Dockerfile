@@ -11,13 +11,13 @@ ARG BASE=archlinux:latest
 ############ 1. Miner (biên dịch bằng Rust, không cần Rust trong image cuối) ############
 FROM rust:1-slim-bookworm AS miner
 WORKDIR /src
-COPY miner/Cargo.toml miner/Cargo.lock ./
+COPY miner/Cargo.toml miner/Cargo.loc[k] ./
 # Layer cache cho dependencies: chỉ build lại khi Cargo.toml/lock đổi
 RUN mkdir src && echo 'fn main(){}' > src/main.rs \
- && cargo build --release --locked \
- && rm -rf src target/release/duco_rust_miner target/release/deps/duco_rust_miner*
+ && cargo build --release \
+ && rm -rf src target/release/arch-duco-miner target/release/deps/arch_duco_miner*
 COPY miner/src ./src
-RUN cargo build --release --locked
+RUN touch src/main.rs && cargo build --release
 
 ############ 2a. Arch Linux ARM base (chỉ dùng khi BASE=alarm-base) ############
 FROM debian:bookworm-slim AS alarm-fetch
@@ -58,7 +58,6 @@ ARG VARIANT
 ARG TZ=Asia/Ho_Chi_Minh
 COPY rootfs/overlay/ /
 COPY rootfs/overlay-${VARIANT}/ /
-COPY miner/config.yml /etc/duco-miner/config.yml
-COPY --from=miner /src/target/release/duco_rust_miner /usr/local/bin/duco_rust_miner
+COPY --from=miner /src/target/release/arch-duco-miner /usr/local/bin/arch-duco-miner
 COPY rootfs/setup.sh /tmp/setup.sh
 RUN VARIANT=${VARIANT} TZ=${TZ} bash /tmp/setup.sh && rm -f /tmp/setup.sh

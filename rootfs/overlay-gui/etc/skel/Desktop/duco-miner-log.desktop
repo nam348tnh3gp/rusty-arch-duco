@@ -2,8 +2,8 @@
 Version=1.0
 Type=Application
 Name=DuinoCoin Miner (log)
-Comment=Xem log miner (chạy nền bằng systemd)
-Exec=xfce4-terminal --title=Duino-Miner --hold -e "journalctl -fu duco-miner"
+Comment=First run: enter miner info / Lần đầu: nhập thông tin miner. Then shows log / Sau đó xem log
+Exec=xfce4-terminal --title=Duino-Miner --hold -e "/usr/local/bin/duco-miner-log"
 Icon=utilities-terminal
 Terminal=false
 Categories=Utility;

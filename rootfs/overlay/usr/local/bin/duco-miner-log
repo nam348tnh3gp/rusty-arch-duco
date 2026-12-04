@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# "DuinoCoin Miner (log)": first run -> setup, then show the miner log.
+# Lần đầu -> nhập thông tin cài đặt, sau đó hiện log miner.
+if [ ! -s /var/lib/duco-miner/Settings.toml ]; then
+  echo "=== First-time setup / Cài đặt lần đầu ==="
+  echo
+  /usr/local/bin/arch-duco-setup || { echo; read -r -p "Press Enter to close / Nhấn Enter để đóng..." _; exit 1; }
+  echo
+fi
+exec journalctl -fu duco-miner

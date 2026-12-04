@@ -1,11 +1,15 @@
 [Unit]
-Description=Duino-Coin Rust miner
-After=network-online.target boot-efi.mount
+Description=Duino-Coin Arch-Duco miner
+After=network-online.target
 Wants=network-online.target
+# Chỉ chạy khi đã cài đặt (arch-duco-setup / icon "DuinoCoin Miner (log)")
+ConditionPathExists=/var/lib/duco-miner/Settings.toml
 
 [Service]
 User=miner
-ExecStart=/usr/local/bin/duco_rust_miner
+Environment=DUCO_DATA_DIR=/var/lib/duco-miner
+WorkingDirectory=/var/lib/duco-miner
+ExecStart=/usr/local/bin/arch-duco-miner
 Restart=always
 RestartSec=10
 Nice=10

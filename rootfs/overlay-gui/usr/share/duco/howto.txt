@@ -1,16 +1,42 @@
-ARCH DUCO - HƯỚNG DẪN NHANH
-===========================
+ARCH DUCO - QUICK GUIDE / HƯỚNG DẪN NHANH
+=========================================
 
-* Miner tự chạy nền khi máy khởi động. Xem log: icon "DuinoCoin Miner (log)".
-* Đổi tài khoản DUCO: sửa duco-config.yml trong phân vùng EFI (đọc được từ
-  Windows) hoặc /etc/duco-miner/config.yml, rồi: sudo systemctl restart duco-miner
+[EN]
+FIRST BOOT - set up your miner:
+  1. Tap the "DuinoCoin Miner (log)" shortcut on the desktop.
+  2. Enter the requested info (username, mining key, intensity,
+     threads, difficulty, rig name).
+  3. The miner starts in the background and the log appears.
+  Run the same setup again any time: open a terminal, type  arch-duco-setup
+
+* The miner runs in the background at every boot (log: "DuinoCoin Miner (log)").
+* The root partition expands to the whole disk on the first boot.
+* Change the default passwords: passwd  (miner/miner, root/duco)
+
+BLACK SCREEN / GUI WON'T START
+  1. In the GRUB menu choose "Arch Linux (text mode)".
+  2. Find your GPU:   lspci | grep -E "VGA|3D"
+  3. Install driver:  sudo pacman -S xf86-video-intel | xf86-video-amdgpu |
+                      xf86-video-ati | nvidia | xf86-video-nouveau
+  4. sudo systemctl restart lightdm
+
+-----------------------------------------
+
+[VI]
+LẦN BOOT ĐẦU - cài đặt miner:
+  1. Bấm vào shortcut "DuinoCoin Miner (log)" trên màn hình desktop.
+  2. Nhập các thông tin được hỏi (tài khoản, mining key, intensity,
+     số luồng, độ khó, tên rig).
+  3. Miner tự chạy nền và log sẽ hiện ra.
+  Muốn cài đặt lại: mở terminal, gõ  arch-duco-setup
+
+* Miner tự chạy nền mỗi lần khởi động (xem log: "DuinoCoin Miner (log)").
 * Phân vùng gốc tự mở rộng ra hết đĩa ở lần boot đầu tiên.
 * Đổi mật khẩu mặc định: passwd  (miner/miner, root/duco)
 
 MÀN HÌNH ĐEN / GUI KHÔNG LÊN
-----------------------------
-1. Ở menu GRUB chọn "Arch Linux (text mode)".
-2. Xác định GPU:   lspci | grep -E "VGA|3D"
-3. Cài driver:     sudo pacman -S xf86-video-intel | xf86-video-amdgpu |
-                   xf86-video-ati | nvidia | xf86-video-nouveau
-4. sudo systemctl restart lightdm
+  1. Ở menu GRUB chọn "Arch Linux (text mode)".
+  2. Xác định GPU:   lspci | grep -E "VGA|3D"
+  3. Cài driver:     sudo pacman -S xf86-video-intel | xf86-video-amdgpu |
+                     xf86-video-ati | nvidia | xf86-video-nouveau
+  4. sudo systemctl restart lightdm

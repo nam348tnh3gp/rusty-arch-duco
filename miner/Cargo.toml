@@ -1,17 +1,22 @@
 [package]
-name = "duco_rust_miner"
-version = "0.1.0"
+name = "arch-duco-miner"
+version = "0.0.1"
 edition = "2021"
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
-serde_yaml = "0.9"
-sha1 = "0.10"
-ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+sha1     = "0.10"
+serde    = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest  = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+colored  = "2"
+chrono   = "0.4"
+rand     = "0.8"
+num_cpus = "1"
+toml     = "0.8"
+ctrlc    = "3"
 
 [profile.release]
 opt-level = 3
 lto = true
 codegen-units = 1
-panic = "abort"
 strip = true

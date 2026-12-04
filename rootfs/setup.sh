@@ -25,10 +25,14 @@ echo 'root:duco' | chpasswd
 echo 'miner:miner' | chpasswd
 echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
 chmod 440 /etc/sudoers.d/10-wheel
+# cho phép arch-duco-setup khởi động lại miner mà không hỏi mật khẩu
+echo 'miner ALL=(root) NOPASSWD: /usr/bin/systemctl restart duco-miner' > /etc/sudoers.d/20-duco-miner
+chmod 440 /etc/sudoers.d/20-duco-miner
 
-chmod 755 /usr/local/sbin/duco-firstboot /usr/local/bin/duco_rust_miner
+chmod 755 /usr/local/sbin/duco-firstboot /usr/local/bin/arch-duco-miner /usr/local/bin/arch-duco-setup /usr/local/bin/duco-miner-log
 if [ "$VARIANT" = gui ]; then chmod 755 /usr/local/bin/duco-first-login; fi
-chmod 644 /etc/duco-miner/config.yml
+# thư mục lưu Settings.toml của miner (do `arch-duco-setup` tạo ra)
+install -d -o miner -g miner -m 0755 /var/lib/duco-miner
 
 units=(NetworkManager NetworkManager-wait-online systemd-timesyncd duco-firstboot duco-miner)
 if [ "$VARIANT" = gui ]; then units+=(lightdm); fi
