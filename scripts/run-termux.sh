@@ -17,6 +17,7 @@ IMG=${XZ%.xz}
 exec qemu-system-aarch64 \
   -machine virt -cpu max -smp 2 -m "$RAM" -nographic \
   -kernel "$KERNEL" -initrd "$INITRD" \
-  -append "root=/dev/vda3 rw console=ttyAMA0,115200 loglevel=4" \
+  -append "root=/dev/vda3 rw console=ttyAMA0,115200 loglevel=4 random.trust_cpu=on" \
   -drive "file=$IMG,format=raw,if=virtio" \
-  -netdev user,id=n0 -device virtio-net-pci,netdev=n0
+  -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+  -device virtio-rng-pci

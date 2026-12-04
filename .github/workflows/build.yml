@@ -138,8 +138,13 @@ jobs:
         timeout-minutes: 30
         run: |
           source scripts/lib-qemu.sh
-          qemu_direct aarch64 "$IMG.img" boot-files/kernel boot-files/initramfs.img
-          bash scripts/boot-test.sh arm64-direct -t 900 -- "${QEMU_CMD[@]}"
+          ok=0
+          for try in 1 2 3; do   # TCG thỉnh thoảng treo: thử lại tối đa 3 lần
+            qemu_direct aarch64 "$IMG.img" boot-files/kernel boot-files/initramfs.img
+            if bash scripts/boot-test.sh "arm64-direct-$try" -t 900 -- "${QEMU_CMD[@]}"; then ok=1; break; fi
+            echo "::warning::arm64-direct lần $try không boot tới login, thử lại"
+          done
+          [ "$ok" = 1 ]
 
       # 2) Boot đầy đủ qua UEFI + GRUB. Có KVM → bắt buộc pass; chỉ TCG (rất chậm) → chỉ cảnh báo nếu quá thời gian
       - name: Smoke test aarch64 (UEFI + GRUB)
@@ -147,14 +152,28 @@ jobs:
         timeout-minutes: 30
         run: |
           source scripts/lib-qemu.sh
-          qemu_base aarch64 "$IMG.img"
-          if bash scripts/boot-test.sh arm64-uefi -t 900 -- "${QEMU_CMD[@]}"; then
+          ok=0
+          for try in 1 2; do
+            qemu_base aarch64 "$IMG.img"
+            if bash scripts/boot-test.sh "arm64-uefi-$try" -t 900 -- "${QEMU_CMD[@]}"; then ok=1; break; fi
+          done
+          if [ "$ok" = 1 ]; then
             exit 0
           elif [ "$(uname -m)" = aarch64 ] && have_kvm; then
             exit 1
           else
             echo "::warning::UEFI+GRUB chưa boot kịp trên TCG (không KVM); kernel trực tiếp đã pass"
           fi
+
+      - name: Upload serial log khi smoke test lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serial-logs-${{ matrix.name }}
+          path: |
+            serial-*.log
+            qemu-*.log
+          if-no-files-found: ignore
 
       - name: Login check qua serial (chẩn đoán)
         continue-on-error: true

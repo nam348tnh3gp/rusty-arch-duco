@@ -41,7 +41,9 @@ qemu_base() {
         -bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd
         -drive "file=$img,format=raw,if=none,id=hd0,snapshot=on" -device "virtio-blk-pci,drive=hd0"
         # romfile= (rỗng): không cần efi-virtio.rom (gói ipxe-qemu)
-        -netdev user,id=n0 -device "virtio-net-pci,netdev=n0,romfile=")
+        -netdev user,id=n0 -device "virtio-net-pci,netdev=n0,romfile="
+        # RNG ảo: không có thì crng khởi tạo rất chậm/treo (pacman-key --init, sshd...) trên VM TCG
+        -device virtio-rng-pci)
       ;;
     *) echo "arch không hỗ trợ: $arch" >&2; return 1 ;;
   esac
@@ -53,7 +55,8 @@ qemu_direct() {
   _aarch64_accel
   QEMU_CMD=(qemu-system-aarch64 -machine virt,gic-version=max "${QEMU_ACCEL[@]}" -smp 2 -m 2048
     -kernel "$kernel" -initrd "$initrd"
-    -append "root=/dev/vda3 rw console=ttyAMA0,115200 loglevel=4 systemd.show_status=true"
+    -append "root=/dev/vda3 rw console=ttyAMA0,115200 loglevel=4 systemd.show_status=true random.trust_cpu=on"
     -drive "file=$img,format=raw,if=none,id=hd0,snapshot=on" -device "virtio-blk-pci,drive=hd0"
-    -netdev user,id=n0 -device "virtio-net-pci,netdev=n0,romfile=")
+    -netdev user,id=n0 -device "virtio-net-pci,netdev=n0,romfile="
+    -device virtio-rng-pci)
 }
