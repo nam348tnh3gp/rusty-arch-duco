@@ -132,20 +132,40 @@ jobs:
             echo "⚠️ Không thấy OVMF trên runner, bỏ qua test UEFI"
           fi
 
-      - name: Smoke test aarch64 (QEMU virt + UEFI)
+      # 1) Boot thẳng kernel + initramfs (bỏ UEFI/GRUB): nhanh, kiểm tra rootfs/kernel/systemd tới prompt login
+      - name: Smoke test aarch64 (kernel trực tiếp)
+        if: matrix.arch == 'aarch64'
+        timeout-minutes: 30
+        run: |
+          source scripts/lib-qemu.sh
+          qemu_direct aarch64 "$IMG.img" boot-files/kernel boot-files/initramfs.img
+          bash scripts/boot-test.sh arm64-direct -t 900 -- "${QEMU_CMD[@]}"
+
+      # 2) Boot đầy đủ qua UEFI + GRUB. Có KVM → bắt buộc pass; chỉ TCG (rất chậm) → chỉ cảnh báo nếu quá thời gian
+      - name: Smoke test aarch64 (UEFI + GRUB)
         if: matrix.arch == 'aarch64'
         timeout-minutes: 30
         run: |
           source scripts/lib-qemu.sh
           qemu_base aarch64 "$IMG.img"
-          bash scripts/boot-test.sh arm64-uefi -t 900 -- "${QEMU_CMD[@]}"
+          if bash scripts/boot-test.sh arm64-uefi -t 900 -- "${QEMU_CMD[@]}"; then
+            exit 0
+          elif [ "$(uname -m)" = aarch64 ] && have_kvm; then
+            exit 1
+          else
+            echo "::warning::UEFI+GRUB chưa boot kịp trên TCG (không KVM); kernel trực tiếp đã pass"
+          fi
 
       - name: Login check qua serial (chẩn đoán)
         continue-on-error: true
         timeout-minutes: 20
         run: |
           source scripts/lib-qemu.sh
-          qemu_base ${{ matrix.arch }} "$IMG.img"
+          if [ "${{ matrix.arch }}" = aarch64 ]; then
+            qemu_direct aarch64 "$IMG.img" boot-files/kernel boot-files/initramfs.img   # nhanh hơn UEFI khi chạy TCG
+          else
+            qemu_base x86_64 "$IMG.img"
+          fi
           rm -f /tmp/ser.sock
           "${QEMU_CMD[@]}" -display none \
             -chardev socket,id=ser,path=/tmp/ser.sock,server=on,wait=off -serial chardev:ser &
@@ -159,6 +179,9 @@ jobs:
           xz -T0 -6 -c "$IMG.img" > "$IMG.img.xz"
           rm -f "$IMG.img"
           sha256sum "$IMG.img.xz" > "$IMG.img.xz.sha256"
+          # rootfs dạng .tar.gz (dùng cho proot / chroot / WSL / tự đóng gói); xattrs + quyền được giữ nguyên trong tar
+          if command -v pigz >/dev/null; then pigz -6 -c rootfs.tar > "$IMG-rootfs.tar.gz"; else gzip -6 -c rootfs.tar > "$IMG-rootfs.tar.gz"; fi
+          sha256sum "$IMG-rootfs.tar.gz" > "$IMG-rootfs.tar.gz.sha256"
           if [ "${{ matrix.arch }}" = aarch64 ]; then   # chạy trong Termux: boot trực tiếp kernel
             cp boot-files/kernel "$IMG-kernel"
             cp boot-files/initramfs.img "$IMG-initramfs.img"

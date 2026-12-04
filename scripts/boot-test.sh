@@ -18,7 +18,9 @@ for ((i = 1; i * 4 <= timeout; i++)); do
   if ! kill -0 "$pid" 2>/dev/null; then
     echo "❌ $name: QEMU thoát sớm"; cat "qemu-$name.log"; tail -40 "$log" 2>/dev/null; exit 1
   fi
-  [ $((i % 8)) -eq 0 ] && echo "… $name đang boot ($((i * 4))s)"
+  if [ $((i % 8)) -eq 0 ]; then
+    echo "… $name đang boot ($((i * 4))s) — serial: $(tr -d '\000\r' < "$log" 2>/dev/null | tail -n 2 | tr '\n' '|' | cut -c1-200)"
+  fi
   sleep 4
 done
 stop
