@@ -21,6 +21,9 @@ for ((i = 1; i * 4 <= timeout; i++)); do
   if ! kill -0 "$pid" 2>/dev/null; then
     echo "❌ $name: QEMU thoát sớm"; cat "qemu-$name.log"; tail -40 "$log" 2>/dev/null; exit 1
   fi
+  if grep -aq 'Kernel panic - not syncing' "$log" 2>/dev/null; then
+    stop; echo "❌ $name: kernel panic"; tail -60 "$log" 2>/dev/null; exit 2
+  fi
   size=$(stat -c %s "$log" 2>/dev/null || echo 0)
   if [ "$size" != "$last_size" ]; then last_size=$size; last_change=$SECONDS; fi
   if [ $((SECONDS - last_change)) -ge "$stall" ]; then

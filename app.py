@@ -31,7 +31,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
             </div>
             <div class="nav-links">
                 <a href="/">Home</a>
-                <a href="/docs/install-gui.html">Install</a>
+                <a href="/docs/index.html">Install</a>
                 <a href="https://duco-faucet-wgha.onrender.com" target="_blank">Faucet</a>
                 <a href="https://github.com/nam348tnh3gp/rusty-arch-duco" target="_blank">GitHub</a>
             </div>
@@ -112,7 +112,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                         <span>📥 Download Terminal Edition (1.6GB)</span>
                         <small>Direct Link from GitHub →</small>
                     </a>
-                    <a href="/docs/install-terminal.html" class="btn btn-outline">Install Guide</a>
+                    <a href="/docs/index.html#x86" class="btn btn-outline">Install Guide</a>
                 </div>
                 <p class="download-note">💡 <strong>Note:</strong> After downloading, extract the <code>.xz</code> file to get <code>arch-duco.img</code> (~4GB). Flash to USB with Rufus or balenaEtcher.</p>
             </div>
@@ -136,7 +136,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                         <span>📥 Download Xfce Edition (2.1GB)</span>
                         <small>Direct Link from GitHub →</small>
                     </a>
-                    <a href="/docs/install-gui.html" class="btn btn-outline">Install Guide</a>
+                    <a href="/docs/index.html#x86" class="btn btn-outline">Install Guide</a>
                 </div>
                 <p class="download-note">💡 <strong>Note:</strong> After downloading, extract the <code>.xz</code> file to get <code>arch-duco.img</code> (~8GB). Flash to USB (minimum 16GB USB recommended).</p>
             </div>
@@ -198,7 +198,7 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
                     <h4>Links</h4>
                     <ul>
                         <li><a href="/">Home</a></li>
-                        <li><a href="/docs/install-gui.html">Install Guide</a></li>
+                        <li><a href="/docs/index.html">Install Guide</a></li>
                         <li><a href="https://duco-faucet-wgha.onrender.com" target="_blank">Faucet</a></li>
                     </ul>
                 </div>

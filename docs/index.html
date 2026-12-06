@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rusty Arch Duco — Install guide / Hướng dẫn cài đặt</title>
+<style>
+:root{--bg:#fff;--fg:#1d2430;--mut:#5b6575;--card:#f4f6fa;--line:#d9dee8;--acc:#0b63c5;--code:#1e2530;--codefg:#e8edf5;--warn:#fff3cd;--warnfg:#7a5b00;--note:#e3f2fd;--notefg:#0a4b78;--ok:#e6f4ea;--okfg:#1b5e20}
+@media (prefers-color-scheme:dark){:root{--bg:#10141b;--fg:#e6eaf1;--mut:#9aa6b8;--card:#171d27;--line:#2a3342;--acc:#6db3ff;--code:#0b0f15;--codefg:#e8edf5;--warn:#3a3112;--warnfg:#ffd866;--note:#12304a;--notefg:#9bd0ff;--ok:#143321;--okfg:#9be3ae}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+.bar{max-width:900px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.bar b{font-size:1.05rem}
+nav{display:flex;flex-wrap:wrap;gap:6px 14px;flex:1}
+nav a{color:var(--acc);text-decoration:none;font-size:.95rem}
+nav a:hover{text-decoration:underline}
+#lang{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:4px 10px;cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:8px 16px 48px}
+h1{margin:28px 0 6px}
+h2{margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{margin:22px 0 6px}
+p,li{overflow-wrap:anywhere}
+a{color:var(--acc)}
+code{background:var(--code);color:var(--codefg);padding:1px 6px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);color:var(--codefg);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:.88rem;line-height:1.45}
+pre code{padding:0;background:none}
+.box{border-left:4px solid;border-radius:8px;padding:10px 14px;margin:14px 0}
+.warn{background:var(--warn);color:var(--warnfg);border-color:#e0a800}
+.note{background:var(--note);color:var(--notefg);border-color:#17a2b8}
+.ok{background:var(--ok);color:var(--okfg);border-color:#4caf50}
+.box code{background:rgba(127,127,127,.25);color:inherit}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.btn{display:inline-block;background:var(--acc);color:#fff;padding:9px 16px;border-radius:7px;text-decoration:none;margin:4px 8px 4px 0}
+@media (prefers-color-scheme:dark){.btn{color:#08121f}}
+.btn.alt{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+html[lang=en] [data-l=vi],html[lang=vi] [data-l=en]{display:none}
+footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <b>🐧 Rusty Arch Duco</b>
+  <nav>
+    <a href="#downloads"><span data-l="en">Downloads</span><span data-l="vi">Tải về</span></a>
+    <a href="#x86"><span data-l="en">x86_64 install</span><span data-l="vi">Cài x86_64</span></a>
+    <a href="#first-setup"><span data-l="en">First setup</span><span data-l="vi">Cài đặt lần đầu</span></a>
+    <a href="#aarch64">aarch64</a>
+    <a href="#troubleshooting"><span data-l="en">Troubleshooting</span><span data-l="vi">Sự cố</span></a>
+    <a href="https://github.com/nam348tnh3gp/rusty-arch-duco" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button id="lang" type="button">EN / VI</button>
+</div></header>
+
+<main>
+<h1>Rusty Arch Duco</h1>
+<p data-l="en">Arch Linux image with a built-in Duino-Coin miner written in Rust. Variants: <b>CLI</b> (terminal), <b>GUI</b> (Xfce) for x86_64, and <b>aarch64 CLI</b> (Arch Linux ARM). Everything is built by GitHub Actions.</p>
+<p data-l="vi">Image Arch Linux có sẵn miner Duino-Coin viết bằng Rust. Các bản: <b>CLI</b> (terminal), <b>GUI</b> (Xfce) cho x86_64 và <b>aarch64 CLI</b> (Arch Linux ARM). Tất cả được build bằng GitHub Actions.</p>
+
+<h2 id="downloads"><span data-l="en">1. Downloads</span><span data-l="vi">1. Tải về</span></h2>
+<p>
+  <a class="btn" href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest" target="_blank" rel="noopener">Releases (latest)</a>
+  <a class="btn alt" href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/workflows/build.yml" target="_blank" rel="noopener">Actions → Build image</a>
+</p>
+<div class="table-wrap"><table>
+<tr><th><span data-l="en">Edition</span><span data-l="vi">Bản</span></th><th><span data-l="en">File</span><span data-l="vi">Tệp</span></th><th><span data-l="en">Where</span><span data-l="vi">Lấy ở đâu</span></th></tr>
+<tr><td>x86_64 CLI</td><td><code>arch-duco-cli.img.xz</code> (~4 GB <span data-l="en">after unpacking</span><span data-l="vi">sau giải nén</span>)</td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest" target="_blank" rel="noopener">Releases</a></td></tr>
+<tr><td>x86_64 GUI (Xfce)</td><td><code>arch-duco-gui.img.xz</code> (~8 GB)</td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest" target="_blank" rel="noopener">Releases</a></td></tr>
+<tr><td>aarch64 CLI</td><td><code>arch-duco-aarch64-cli.img.xz</code>, <code>-kernel</code>, <code>-initramfs.img</code>, <code>-rootfs.tar.gz</code>, <code>run-termux.sh</code> (+ <code>.sha256</code>)</td><td>
+  <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/runs/47322196769/artifacts/15846616397" target="_blank" rel="noopener">Artifact <code>arch-duco-aarch64-cli</code> (~1.5 GB)</a><br>
+  <span data-l="en">New builds upload the rootfs as a separate artifact <code>arch-duco-aarch64-cli-rootfs</code>, so you only download what you need.</span><span data-l="vi">Các bản build mới upload rootfs thành artifact riêng <code>arch-duco-aarch64-cli-rootfs</code>, chỉ cần tải phần mình dùng.</span><br>
+  <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/runs/47322196769" target="_blank" rel="noopener">Run #47322196769</a>
+</td></tr>
+</table></div>
+<div class="box note">
+  <span data-l="en">Artifact links need a GitHub login and are kept for 30 days. Releases are permanent — tick <i>release</i> when running the workflow to publish there.</span>
+  <span data-l="vi">Link artifact cần đăng nhập GitHub và chỉ giữ 30 ngày. Releases thì lâu dài — tick <i>release</i> khi chạy workflow để đăng lên đó.</span>
+</div>
+<p data-l="en">Verify a download: <code>sha256sum -c arch-duco-aarch64-cli.img.xz.sha256</code></p>
+<p data-l="vi">Kiểm tra tệp tải về: <code>sha256sum -c arch-duco-aarch64-cli.img.xz.sha256</code></p>
+
+<h2 id="x86"><span data-l="en">2. Install on x86_64 (PC / USB)</span><span data-l="vi">2. Cài trên x86_64 (PC / USB)</span></h2>
+<h3><span data-l="en">Step 1 — Unpack and flash</span><span data-l="vi">Bước 1 — Giải nén và ghi ra ổ</span></h3>
+<pre><code>xz -d arch-duco-cli.img.xz        # or arch-duco-gui.img.xz
+sudo dd if=arch-duco-cli.img of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
+<div class="box warn">
+  <span data-l="en">This erases the whole target drive. Double-check <code>/dev/sdX</code> (<code>lsblk</code>). GUI needs a 16 GB+ drive. On Windows use balenaEtcher or Rufus (DD mode).</span>
+  <span data-l="vi">Lệnh này xoá sạch ổ đích. Kiểm tra kỹ <code>/dev/sdX</code> (<code>lsblk</code>). Bản GUI cần ổ từ 16 GB. Trên Windows dùng balenaEtcher hoặc Rufus (chế độ DD).</span>
+</div>
+<h3><span data-l="en">Step 2 — Boot</span><span data-l="vi">Bước 2 — Khởi động</span></h3>
+<p data-l="en">Open the boot menu (F12 Dell/Lenovo · Esc HP/ASUS · F10/F11 Acer/Samsung · Del desktops) and choose the USB drive. The image boots in both BIOS and UEFI. <b>Disable Secure Boot</b> — GRUB is installed without Secure Boot support. The root partition expands to the whole disk on the first boot.</p>
+<p data-l="vi">Mở boot menu (F12 Dell/Lenovo · Esc HP/ASUS · F10/F11 Acer/Samsung · Del máy bàn) rồi chọn USB. Image boot được cả BIOS lẫn UEFI. <b>Tắt Secure Boot</b> — GRUB được cài không hỗ trợ Secure Boot. Phân vùng gốc tự mở rộng ra hết ổ ở lần boot đầu.</p>
+<h3><span data-l="en">Accounts</span><span data-l="vi">Tài khoản</span></h3>
+<div class="box ok"><code>root</code> / <code>duco</code> &nbsp;·&nbsp; <code>miner</code> / <code>miner</code> — <span data-l="en">change them with <code>passwd</code>.</span><span data-l="vi">đổi bằng <code>passwd</code>.</span><br>
+<span data-l="en">GUI: auto-login as <code>miner</code>; LightDM does not allow root login.</span><span data-l="vi">GUI: tự đăng nhập <code>miner</code>; LightDM không cho đăng nhập root.</span></div>
+
+<h2 id="first-setup"><span data-l="en">3. First setup (enter your miner info)</span><span data-l="vi">3. Cài đặt lần đầu (nhập thông tin miner)</span></h2>
+<p data-l="en">The image ships <b>no account</b>: the miner service only starts after you enter your details once.</p>
+<p data-l="vi">Image <b>không đóng sẵn tài khoản</b>: dịch vụ miner chỉ chạy sau khi bạn nhập thông tin một lần.</p>
+<ul>
+<li><b>GUI:</b> <span data-l="en">tap the <b>DuinoCoin Miner (log)</b> shortcut on the desktop, then answer the questions. The miner starts and the log appears.</span><span data-l="vi">bấm shortcut <b>DuinoCoin Miner (log)</b> trên desktop rồi trả lời các câu hỏi. Miner tự chạy và log hiện ra.</span></li>
+<li><b>CLI / aarch64:</b> <span data-l="en">run</span><span data-l="vi">chạy</span> <code>arch-duco-setup</code></li>
+</ul>
+<p data-l="en">You will be asked for: username, mining key, intensity, threads, start difficulty, rig name. The same screen is available any time with <code>arch-duco-setup</code>; settings are saved in <code>/var/lib/duco-miner/Settings.toml</code>.</p>
+<p data-l="vi">Miner sẽ hỏi: username, mining key, intensity, số luồng, độ khó khởi đầu, tên rig. Màn hình này gọi lại bất cứ lúc nào bằng <code>arch-duco-setup</code>; cấu hình lưu ở <code>/var/lib/duco-miner/Settings.toml</code>.</p>
+<pre><code>duco-miner-log                       # follow the log / xem log
+sudo systemctl restart duco-miner    # restart / chạy lại
+arch-duco-miner --setup              # wizard only / chỉ phần cài đặt</code></pre>
+<p data-l="en">SSH is off by default: create an empty file named <code>ssh</code> on the EFI partition and reboot.</p>
+<p data-l="vi">SSH mặc định tắt: tạo file rỗng tên <code>ssh</code> trong phân vùng EFI rồi khởi động lại.</p>
+
+<h2 id="aarch64">4. aarch64 (Arch Linux ARM)</h2>
+<p data-l="en">CLI edition only. Three ways to run it; for emulation the <b>direct kernel boot</b> (A and C) is the recommended one.</p>
+<p data-l="vi">Chỉ có bản CLI. Có ba cách chạy; khi chạy giả lập nên dùng <b>boot thẳng kernel</b> (A và C).</p>
+
+<h3>A. <span data-l="en">Android — Termux (QEMU)</span><span data-l="vi">Android — Termux (QEMU)</span></h3>
+<ol>
+<li><span data-l="en">Download the aarch64 artifact (section 1), unzip it, and put the files in one folder inside Termux (about 5 GB free space: the image unpacks to 4 GB).</span><span data-l="vi">Tải artifact aarch64 (mục 1), giải nén, đặt các tệp chung một thư mục trong Termux (cần trống khoảng 5 GB: image giải nén ra 4 GB).</span></li>
+<li><pre><code>pkg install -y qemu-system-aarch64-headless xz-utils
+bash run-termux.sh arch-duco-aarch64-cli.img.xz \
+  arch-duco-aarch64-cli-kernel \
+  arch-duco-aarch64-cli-initramfs.img 1024</code></pre></li>
+<li><span data-l="en">The last number is RAM in MB (default 1024). Wait for the <code>login:</code> prompt, log in as <code>root</code> / <code>duco</code>, then run <code>arch-duco-setup</code>.</span><span data-l="vi">Số cuối là RAM (MB, mặc định 1024). Chờ tới dòng <code>login:</code>, đăng nhập <code>root</code> / <code>duco</code>, rồi chạy <code>arch-duco-setup</code>.</span></li>
+<li><span data-l="en">Exit QEMU: <kbd>Ctrl</kbd>+<kbd>A</kbd> then <kbd>X</kbd>.</span><span data-l="vi">Thoát QEMU: <kbd>Ctrl</kbd>+<kbd>A</kbd> rồi <kbd>X</kbd>.</span></li>
+</ol>
+<div class="box note">
+  <span data-l="en">No KVM on phones, so this is emulation: booting takes minutes, and the first boot also expands the disk and creates the pacman keyring. You may see "A start job is running for /dev/disk/by-uuid/…" for up to 30 s — harmless (the EFI mount is <code>nofail</code>). Mining speed is very low; use it to try the image, not to earn. Run <code>termux-wake-lock</code> so Android does not suspend it.</span>
+  <span data-l="vi">Điện thoại không có KVM nên đây là giả lập: boot mất vài phút, lần đầu còn mở rộng đĩa và tạo keyring pacman. Có thể thấy "A start job is running for /dev/disk/by-uuid/…" tới 30 giây — không sao (mount EFI là <code>nofail</code>). Tốc độ đào rất thấp; dùng để thử image, không phải để kiếm coin. Chạy <code>termux-wake-lock</code> để Android không treo máy.</span>
+</div>
+
+<h3>B. <span data-l="en">ARM device or VM with UEFI firmware</span><span data-l="vi">Thiết bị ARM hoặc VM có firmware UEFI</span></h3>
+<p data-l="en">The disk image contains a removable GRUB (<code>EFI/BOOT/BOOTAA64.EFI</code>), so any arm64 machine/VM with UEFI can boot it from the flashed disk: <code>xz -d arch-duco-aarch64-cli.img.xz</code> and flash as in section 2. Boards that need their own bootloader (e.g. Raspberry Pi without UEFI firmware) are not covered, and real hardware has not been tested.</p>
+<p data-l="vi">Image đĩa có sẵn GRUB dạng removable (<code>EFI/BOOT/BOOTAA64.EFI</code>), nên máy/VM arm64 nào có UEFI đều boot được từ đĩa đã ghi: <code>xz -d arch-duco-aarch64-cli.img.xz</code> rồi ghi như mục 2. Board cần bootloader riêng (ví dụ Raspberry Pi không có firmware UEFI) không được hỗ trợ, và chưa thử trên phần cứng thật.</p>
+
+<h3>C. <span data-l="en">QEMU on a PC or an ARM Linux host</span><span data-l="vi">QEMU trên PC hoặc máy Linux ARM</span></h3>
+<pre><code>xz -dk arch-duco-aarch64-cli.img.xz
+qemu-system-aarch64 -machine virt,gic-version=max -cpu max,pauth-impdef=on -smp 2 -m 2048 -nographic \
+  -kernel arch-duco-aarch64-cli-kernel -initrd arch-duco-aarch64-cli-initramfs.img \
+  -append "root=/dev/vda3 rw console=ttyAMA0,115200 random.trust_cpu=on" \
+  -drive file=arch-duco-aarch64-cli.img,format=raw,if=virtio \
+  -netdev user,id=n0 -device virtio-net-pci,netdev=n0 -device virtio-rng-pci</code></pre>
+<p data-l="en">On an ARM host with <code>/dev/kvm</code>, replace <code>-cpu max,pauth-impdef=on</code> with <code>-accel kvm -cpu host</code> for near-native speed. To go through UEFI + GRUB instead, drop <code>-kernel/-initrd/-append</code> and add <code>-bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd</code> (package <code>qemu-efi-aarch64</code>).</p>
+<p data-l="vi">Trên máy ARM có <code>/dev/kvm</code>, thay <code>-cpu max,pauth-impdef=on</code> bằng <code>-accel kvm -cpu host</code> để chạy gần tốc độ thật. Muốn boot qua UEFI + GRUB, bỏ <code>-kernel/-initrd/-append</code> và thêm <code>-bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd</code> (gói <code>qemu-efi-aarch64</code>).</p>
+<div class="box warn">
+  <span data-l="en">With TCG (no KVM) the UEFI + GRUB path crashed once in CI with a kernel Oops while loading modules, and then hung. If a boot stops printing, kill QEMU and start again, or use the direct kernel boot.</span>
+  <span data-l="vi">Với TCG (không KVM), đường UEFI + GRUB từng bị kernel Oops lúc nạp module trong CI rồi đứng im. Nếu boot ngừng in log, tắt QEMU chạy lại, hoặc dùng boot thẳng kernel.</span>
+</div>
+
+<h2 id="troubleshooting"><span data-l="en">5. Troubleshooting</span><span data-l="vi">5. Sự cố thường gặp</span></h2>
+<div class="table-wrap"><table>
+<tr><th><span data-l="en">Problem</span><span data-l="vi">Vấn đề</span></th><th><span data-l="en">Fix</span><span data-l="vi">Cách xử lý</span></th></tr>
+<tr><td><span data-l="en">Miner is not running after boot</span><span data-l="vi">Miner không chạy sau khi boot</span></td><td><span data-l="en">It waits for your settings. Run <code>arch-duco-setup</code> (GUI: tap <b>DuinoCoin Miner (log)</b>).</span><span data-l="vi">Nó chờ bạn nhập cấu hình. Chạy <code>arch-duco-setup</code> (GUI: bấm <b>DuinoCoin Miner (log)</b>).</span></td></tr>
+<tr><td><span data-l="en">GUI black screen</span><span data-l="vi">GUI màn hình đen</span></td><td><span data-l="en">GRUB → "Arch Linux (text mode)", find the GPU with <code>lspci | grep -E "VGA|3D"</code>, install its driver (<code>xf86-video-intel</code>, <code>xf86-video-amdgpu</code>, <code>nvidia</code>, …), then <code>sudo systemctl restart lightdm</code>.</span><span data-l="vi">GRUB → "Arch Linux (text mode)", xem GPU bằng <code>lspci | grep -E "VGA|3D"</code>, cài driver tương ứng (<code>xf86-video-intel</code>, <code>xf86-video-amdgpu</code>, <code>nvidia</code>, …), rồi <code>sudo systemctl restart lightdm</code>.</span></td></tr>
+<tr><td><span data-l="en">USB does not boot</span><span data-l="vi">USB không boot</span></td><td><span data-l="en">Disable Secure Boot, try another port (USB 2.0), re-flash and verify the sha256.</span><span data-l="vi">Tắt Secure Boot, thử cổng khác (USB 2.0), ghi lại và kiểm tra sha256.</span></td></tr>
+<tr><td><span data-l="en">No hashrate</span><span data-l="vi">Không có hashrate</span></td><td><span data-l="en">Check the network and <code>duco-miner-log</code>; re-enter your username / mining key with <code>arch-duco-setup</code>.</span><span data-l="vi">Kiểm tra mạng và <code>duco-miner-log</code>; nhập lại username / mining key bằng <code>arch-duco-setup</code>.</span></td></tr>
+<tr><td><span data-l="en">Need help</span><span data-l="vi">Cần hỗ trợ</span></td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/issues" target="_blank" rel="noopener">GitHub Issues</a></td></tr>
+</table></div>
+</main>
+
+<footer>
+  <a href="https://github.com/nam348tnh3gp/rusty-arch-duco" target="_blank" rel="noopener">GitHub</a> ·
+  <a href="https://duinocoin.com" target="_blank" rel="noopener">Duino-Coin</a> ·
+  <a href="https://discord.gg/duino-coin-677615191793467402" target="_blank" rel="noopener">Discord</a> ·
+  MIT License
+</footer>
+
+<script>
+(function(){
+  var h=document.documentElement,b=document.getElementById('lang'),saved=null;
+  try{saved=localStorage.getItem('duco-lang')}catch(e){}
+  function set(l){h.lang=l;try{localStorage.setItem('duco-lang',l)}catch(e){}}
+  h.lang=saved||((navigator.language||'').toLowerCase().indexOf('vi')===0?'vi':'en');
+  b.addEventListener('click',function(){set(h.lang==='en'?'vi':'en')});
+})();
+</script>
+</body>
+</html>

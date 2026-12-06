@@ -208,14 +208,30 @@ jobs:
           fi
           ls -lh arch-duco-* run-termux.sh 2>/dev/null || true
 
-      - uses: actions/upload-artifact@v4
+      # Image đĩa và rootfs upload thành 2 artifact riêng (không gộp chung 1 zip): tải cái cần dùng, mỗi file < 2 GiB cho Releases
+      - name: Upload image
+        uses: actions/upload-artifact@v4
         with:
           name: arch-duco-${{ matrix.name }}
           path: |
-            arch-duco-${{ matrix.name }}*
+            arch-duco-${{ matrix.name }}.img.xz
+            arch-duco-${{ matrix.name }}.img.xz.sha256
+            arch-duco-${{ matrix.name }}-kernel
+            arch-duco-${{ matrix.name }}-initramfs.img
             run-termux.sh
           if-no-files-found: error
           compression-level: 0   # đã nén xz, không nén lại
+          retention-days: 30
+
+      - name: Upload rootfs
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-duco-${{ matrix.name }}-rootfs
+          path: |
+            arch-duco-${{ matrix.name }}-rootfs.tar.gz
+            arch-duco-${{ matrix.name }}-rootfs.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0   # đã nén gzip
           retention-days: 30
 
   release:
@@ -227,6 +243,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: arch-duco-*   # bỏ qua artifact .dockerbuild / serial-logs
           path: dist
           merge-multiple: true
       - uses: softprops/action-gh-release@v2

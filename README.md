@@ -3,6 +3,8 @@
 Image Arch Linux (UEFI + BIOS) có sẵn miner Duino-Coin viết bằng Rust, build tự động bằng GitHub Actions.
 
 ## Tải về
+Hướng dẫn đầy đủ (EN + VI, gồm aarch64): [`docs/index.html`](docs/index.html).
+
 **Releases** → chọn `arch-duco-cli.img.xz` (terminal, ~4 GB sau giải nén) hoặc `arch-duco-gui.img.xz` (Xfce, ~8 GB).
 Ghi ra USB/ổ đĩa bằng balenaEtcher / Rufus / `dd`. Phân vùng gốc **tự mở rộng** ra hết đĩa ở lần boot đầu.
 
