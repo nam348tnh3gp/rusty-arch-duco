@@ -66,18 +66,14 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;colo
   <a class="btn alt" href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/workflows/build.yml" target="_blank" rel="noopener">Actions → Build image</a>
 </p>
 <div class="table-wrap"><table>
-<tr><th><span data-l="en">Edition</span><span data-l="vi">Bản</span></th><th><span data-l="en">File</span><span data-l="vi">Tệp</span></th><th><span data-l="en">Where</span><span data-l="vi">Lấy ở đâu</span></th></tr>
-<tr><td>x86_64 CLI</td><td><code>arch-duco-cli.img.xz</code> (~4 GB <span data-l="en">after unpacking</span><span data-l="vi">sau giải nén</span>)</td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest" target="_blank" rel="noopener">Releases</a></td></tr>
-<tr><td>x86_64 GUI (Xfce)</td><td><code>arch-duco-gui.img.xz</code> (~8 GB)</td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest" target="_blank" rel="noopener">Releases</a></td></tr>
-<tr><td>aarch64 CLI</td><td><code>arch-duco-aarch64-cli.img.xz</code>, <code>-kernel</code>, <code>-initramfs.img</code>, <code>-rootfs.tar.gz</code>, <code>run-termux.sh</code> (+ <code>.sha256</code>)</td><td>
-  <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/runs/47322196769/artifacts/15846616397" target="_blank" rel="noopener">Artifact <code>arch-duco-aarch64-cli</code> (~1.5 GB)</a><br>
-  <span data-l="en">New builds upload the rootfs as a separate artifact <code>arch-duco-aarch64-cli-rootfs</code>, so you only download what you need.</span><span data-l="vi">Các bản build mới upload rootfs thành artifact riêng <code>arch-duco-aarch64-cli-rootfs</code>, chỉ cần tải phần mình dùng.</span><br>
-  <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/actions/runs/47322196769" target="_blank" rel="noopener">Run #47322196769</a>
-</td></tr>
+<tr><th><span data-l="en">Edition</span><span data-l="vi">Bản</span></th><th><span data-l="en">Files (latest release)</span><span data-l="vi">Tệp (release mới nhất)</span></th></tr>
+<tr><td>x86_64 CLI</td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-cli.img.xz" rel="noopener">arch-duco-cli.img.xz</a><br><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-cli.img.xz.sha256" rel="noopener">sha256</a><br><span data-l="en">rootfs:</span><span data-l="vi">rootfs:</span> <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-cli-rootfs.tar.gz" rel="noopener">arch-duco-cli-rootfs.tar.gz</a> · <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-cli-rootfs.tar.gz.sha256" rel="noopener">sha256</a></td></tr>
+<tr><td>x86_64 GUI (Xfce)</td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-gui.img.xz" rel="noopener">arch-duco-gui.img.xz</a><br><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-gui.img.xz.sha256" rel="noopener">sha256</a><br><span data-l="en">rootfs:</span><span data-l="vi">rootfs:</span> <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-gui-rootfs.tar.gz" rel="noopener">arch-duco-gui-rootfs.tar.gz</a> · <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-gui-rootfs.tar.gz.sha256" rel="noopener">sha256</a></td></tr>
+<tr><td>aarch64 CLI</td><td><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-aarch64-cli.img.xz" rel="noopener">arch-duco-aarch64-cli.img.xz</a> · <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-aarch64-cli.img.xz.sha256" rel="noopener">sha256</a><br><a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-aarch64-cli-kernel" rel="noopener">arch-duco-aarch64-cli-kernel</a> · <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-aarch64-cli-initramfs.img" rel="noopener">arch-duco-aarch64-cli-initramfs.img</a> · <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/run-termux.sh" rel="noopener">run-termux.sh</a><br><span data-l="en">rootfs:</span><span data-l="vi">rootfs:</span> <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-aarch64-cli-rootfs.tar.gz" rel="noopener">arch-duco-aarch64-cli-rootfs.tar.gz</a> · <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-aarch64-cli-rootfs.tar.gz.sha256" rel="noopener">sha256</a></td></tr>
 </table></div>
 <div class="box note">
-  <span data-l="en">Artifact links need a GitHub login and are kept for 30 days. Releases are permanent — tick <i>release</i> when running the workflow to publish there.</span>
-  <span data-l="vi">Link artifact cần đăng nhập GitHub và chỉ giữ 30 ngày. Releases thì lâu dài — tick <i>release</i> khi chạy workflow để đăng lên đó.</span>
+  <span data-l="en">Each file is a separate download (no big zip), and the links always point to the newest release; older builds are on the <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases" target="_blank" rel="noopener">Releases</a> page. The <code>.img.xz</code> and the <code>rootfs.tar.gz</code> both contain the kernel; the separate <code>-kernel</code> / <code>-initramfs.img</code> are only for booting aarch64 in QEMU without unpacking the image.</span>
+  <span data-l="vi">Mỗi file tải riêng (không còn zip lớn), link luôn trỏ tới release mới nhất; các bản cũ ở trang <a href="https://github.com/nam348tnh3gp/rusty-arch-duco/releases" target="_blank" rel="noopener">Releases</a>. Cả <code>.img.xz</code> lẫn <code>rootfs.tar.gz</code> đều đã có kernel; hai file <code>-kernel</code> / <code>-initramfs.img</code> rời chỉ để boot aarch64 bằng QEMU mà không cần giải nén image.</span>
 </div>
 <p data-l="en">Verify a download: <code>sha256sum -c arch-duco-aarch64-cli.img.xz.sha256</code></p>
 <p data-l="vi">Kiểm tra tệp tải về: <code>sha256sum -c arch-duco-aarch64-cli.img.xz.sha256</code></p>
@@ -118,7 +114,11 @@ arch-duco-miner --setup              # wizard only / chỉ phần cài đặt</c
 
 <h3>A. <span data-l="en">Android — Termux (QEMU)</span><span data-l="vi">Android — Termux (QEMU)</span></h3>
 <ol>
-<li><span data-l="en">Download the aarch64 artifact (section 1), unzip it, and put the files in one folder inside Termux (about 5 GB free space: the image unpacks to 4 GB).</span><span data-l="vi">Tải artifact aarch64 (mục 1), giải nén, đặt các tệp chung một thư mục trong Termux (cần trống khoảng 5 GB: image giải nén ra 4 GB).</span></li>
+<li><span data-l="en">Download the four files into one folder in Termux (about 5 GB free space: the image unpacks to 4 GB):</span><span data-l="vi">Tải bốn tệp vào cùng một thư mục trong Termux (cần trống khoảng 5 GB: image giải nén ra 4 GB):</span>
+<pre><code>pkg install -y curl
+B=https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download
+for f in arch-duco-aarch64-cli.img.xz arch-duco-aarch64-cli-kernel \
+         arch-duco-aarch64-cli-initramfs.img run-termux.sh; do curl -LO "$B/$f"; done</code></pre></li>
 <li><pre><code>pkg install -y qemu-system-aarch64-headless xz-utils
 bash run-termux.sh arch-duco-aarch64-cli.img.xz \
   arch-duco-aarch64-cli-kernel \
