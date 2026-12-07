@@ -109,8 +109,8 @@ arch-duco-miner --setup              # wizard only / chỉ phần cài đặt</c
 <p data-l="vi">SSH mặc định tắt: tạo file rỗng tên <code>ssh</code> trong phân vùng EFI rồi khởi động lại.</p>
 
 <h2 id="aarch64">4. aarch64 (Arch Linux ARM)</h2>
-<p data-l="en">CLI edition only. Three ways to run it; for emulation the <b>direct kernel boot</b> (A and C) is the recommended one.</p>
-<p data-l="vi">Chỉ có bản CLI. Có ba cách chạy; khi chạy giả lập nên dùng <b>boot thẳng kernel</b> (A và C).</p>
+<p data-l="en">CLI edition only. Four ways to run it. For a real VM the <b>direct kernel boot</b> (A and C) is recommended; <b>D (proot)</b> is a quick way to test the rootfs on a phone.</p>
+<p data-l="vi">Chỉ có bản CLI. Có bốn cách chạy. Với máy ảo thật nên dùng <b>boot thẳng kernel</b> (A và C); <b>D (proot)</b> là cách nhanh để test rootfs trên điện thoại.</p>
 
 <h3>A. <span data-l="en">Android — Termux (QEMU)</span><span data-l="vi">Android — Termux (QEMU)</span></h3>
 <ol>
@@ -147,6 +147,63 @@ qemu-system-aarch64 -machine virt,gic-version=max -cpu max,pauth-impdef=on -smp 
 <div class="box warn">
   <span data-l="en">With TCG (no KVM) the UEFI + GRUB path crashed once in CI with a kernel Oops while loading modules, and then hung. If a boot stops printing, kill QEMU and start again, or use the direct kernel boot.</span>
   <span data-l="vi">Với TCG (không KVM), đường UEFI + GRUB từng bị kernel Oops lúc nạp module trong CI rồi đứng im. Nếu boot ngừng in log, tắt QEMU chạy lại, hoặc dùng boot thẳng kernel.</span>
+</div>
+
+<h3>D. <span data-l="en">Android — Termux + proot (test rootfs)</span><span data-l="vi">Android — Termux + proot (test rootfs)</span></h3>
+<p data-l="en">For <b>testing the environment</b> with <code>arch-duco-aarch64-cli-rootfs.tar.gz</code>. proot runs the Arch userland directly on the phone's kernel (nothing is emulated, so it is fast), but there is <b>no systemd and no own kernel</b> (the kernel inside the rootfs is not used). It is not meant for running the miner as a service — use A for that.</p>
+<p data-l="vi">Dùng để <b>test môi trường</b> với <code>arch-duco-aarch64-cli-rootfs.tar.gz</code>. proot chạy thẳng userland Arch trên kernel của điện thoại (không giả lập nên nhanh), nhưng <b>không có systemd và không có kernel riêng</b> (kernel trong rootfs không được dùng). Không dùng để chạy miner dạng service — dùng cách A cho việc đó.</p>
+<p><b>1.</b> <span data-l="en">Download and extract (once):</span><span data-l="vi">Tải và giải nén (một lần):</span></p>
+<pre><code>pkg install -y proot curl tar
+mkdir -p ~/arch-duco/fs
+curl -L -o ~/arch-duco/rootfs.tar.gz \
+  https://github.com/nam348tnh3gp/rusty-arch-duco/releases/latest/download/arch-duco-aarch64-cli-rootfs.tar.gz
+
+unset LD_PRELOAD
+proot --link2symlink -0 \
+  -r / \
+  -b /dev -b /proc -b /sys \
+  -b "$HOME" \
+  -w "$HOME" \
+  /data/data/com.termux/files/usr/bin/tar \
+    -xzf "$HOME/arch-duco/rootfs.tar.gz" \
+    -C "$HOME/arch-duco/fs" \
+    --no-same-owner --no-same-permissions
+chmod -R u+rwX ~/arch-duco/fs
+find ~/arch-duco/fs -not -perm -u+w | head    # must print nothing / phải không còn output</code></pre>
+<p><b>2.</b> <span data-l="en">Create the launcher:</span><span data-l="vi">Tạo script khởi chạy:</span></p>
+<pre><code>cat &gt; ~/arch-duco/start.sh &lt;&lt;'EOF'
+#!/data/data/com.termux/files/usr/bin/bash
+ROOTFS="$HOME/arch-duco/fs"
+
+unset LD_PRELOAD
+exec proot \
+  --link2symlink \
+  -0 \
+  -r "$ROOTFS" \
+  -b /dev \
+  -b /proc \
+  -b /sys \
+  -b /dev/urandom:/dev/random \
+  -b /proc/self/fd:/dev/fd \
+  -b /proc/self/fd/0:/dev/stdin \
+  -b /proc/self/fd/1:/dev/stdout \
+  -b /proc/self/fd/2:/dev/stderr \
+  -b "$HOME" \
+  -b /sdcard \
+  -w /root \
+  /usr/bin/env -i \
+    HOME=/root \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    TERM="$TERM" \
+    LANG=C.UTF-8 \
+    /bin/bash --login
+EOF
+chmod +x ~/arch-duco/start.sh</code></pre>
+<p><b>3.</b> <span data-l="en">Start it:</span><span data-l="vi">Chạy:</span></p>
+<pre><code>~/arch-duco/start.sh      # root shell inside the Arch rootfs / shell root trong rootfs Arch</code></pre>
+<div class="box note">
+  <span data-l="en"><code>systemctl</code>, <code>journalctl</code>, the <code>duco-miner</code> service and <code>arch-duco-setup</code> need systemd, so they do not work in proot. To try the miner binary by hand: <code>DUCO_DATA_DIR=/var/lib/duco-miner arch-duco-miner --setup</code>, then <code>DUCO_DATA_DIR=/var/lib/duco-miner arch-duco-miner</code> (stop with <kbd>Ctrl</kbd>+<kbd>C</kbd>).</span>
+  <span data-l="vi"><code>systemctl</code>, <code>journalctl</code>, service <code>duco-miner</code> và <code>arch-duco-setup</code> cần systemd nên không dùng được trong proot. Muốn thử binary miner bằng tay: <code>DUCO_DATA_DIR=/var/lib/duco-miner arch-duco-miner --setup</code>, rồi <code>DUCO_DATA_DIR=/var/lib/duco-miner arch-duco-miner</code> (dừng bằng <kbd>Ctrl</kbd>+<kbd>C</kbd>).</span>
 </div>
 
 <h2 id="troubleshooting"><span data-l="en">5. Troubleshooting</span><span data-l="vi">5. Sự cố thường gặp</span></h2>
